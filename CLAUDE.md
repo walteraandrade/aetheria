@@ -106,6 +106,15 @@ npm run map:verify   # roundtrip proof for public/maps/overworld.json
 - Player-facing copy is written in-world (mist, bells, singing) — match the
   voice in `src/strings.js`.
 
+## Factory
+
+`/forge <task>` runs a task through the factory pipeline: researcher brief →
+human gate → builder (isolated worktree, gated by `npm run check`) →
+validator verdict → human gate. Agents live in `.claude/agents/`, the
+orchestrator in `.claude/skills/forge/`. Only verifiable work enters the
+pipeline; design/feel work stays interactive. Every run is logged in
+`docs/factory-log.md`.
+
 ## Docs worth reading before designing anything
 
 - `docs/levels-and-mechanics.md` — design history, including what was cut and why
