@@ -8,6 +8,8 @@ export const ensureAudio = () => {
 const midiToFreq = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
 const playNote = (midi, delay, dur, type, gain, pan = 0) => {
+  // Silent no-op before ensureAudio(): keeps every module importable headless.
+  if (!ctx) return;
   const when = ctx.currentTime + delay;
   const osc = ctx.createOscillator();
   const g = ctx.createGain();
