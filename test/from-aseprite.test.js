@@ -34,11 +34,12 @@ test('entity kinds map to the shapes parseMap builds', () => {
       entity('door', 1, 1, { pool: 'p5, m3' }),
       entity('enemy', 1, 1),
       entity('boss', 1, 1),
+      entity('scout', 1, 1),
     ],
   }));
   assert.equal(parsed.bells[0].key, 'p5');
   assert.deepEqual(parsed.doors[0].pool, ['p5', 'm3']);
-  assert.deepEqual(parsed.enemySpawns.map((e) => e.kind).sort(), ['boss', 'grunt']);
+  assert.deepEqual(parsed.enemySpawns.map((e) => e.kind).sort(), ['boss', 'grunt', 'scout']);
 });
 
 test('a portal with an id doubles as an arrival point', () => {

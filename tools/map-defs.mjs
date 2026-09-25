@@ -13,7 +13,7 @@ const overworld = {
   ...WORLD,
   name: 'overworld',
   tile: TILE,
-  map: put(WORLD.map, 9, 30, 'T'),
+  map: put(WORLD.map, 2, 12, 'T'),
   portals: {
     T: { to: 'house', spawn: 'front-door', id: 'house-exit' },
   },

@@ -23,6 +23,7 @@ export const parseMap = (level) => {
       }
       if (ch === 'C') crystal = { x: x + HALF, y: y + HALF };
       if (ch === 'E') enemySpawns.push({ x: x + HALF, y: y + HALF, kind: 'grunt' });
+      if (ch === 'S') enemySpawns.push({ x: x + HALF, y: y + HALF, kind: 'scout' });
       if (ch === 'B') enemySpawns.push({ x: x + HALF, y: y + HALF, kind: 'boss' });
       if (ch === 'P') playerSpawn = { x: x + HALF, y: y + HALF };
       if (ch >= '1' && ch <= '9') bells.push({ x: x + HALF, y: y + HALF, key: level.bellKeys[+ch - 1], cooldown: 0 });
@@ -42,6 +43,11 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 // Sizes, speeds and ranges are written against a 32px tile and scaled by S at
 // use, the same as every other distance in this file.
 const KINDS = {
+  // Teaches one tell before any other: p5 means the charge is coming.
+  scout: {
+    hp: 2, size: 20, speed: 40, aggro: 160, telegraph: 1.5, sprite: 92,
+    attacks: [{ move: 'dash', interval: 'p5' }],
+  },
   grunt: {
     hp: 3, size: 22, speed: 40, aggro: 160, telegraph: 1.5, sprite: 92,
     attacks: [

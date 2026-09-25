@@ -69,6 +69,7 @@ const parseEntities = (entities) => {
     // entity kind here; world.js reads the kind to pick its stats and attacks.
     enemySpawns: [
       ...of('enemy').map(({ x, y }) => ({ x: x + HALF, y: y + HALF, kind: 'grunt' })),
+      ...of('scout').map(({ x, y }) => ({ x: x + HALF, y: y + HALF, kind: 'scout' })),
       ...of('boss').map(({ x, y }) => ({ x: x + HALF, y: y + HALF, kind: 'boss' })),
     ],
     playerSpawn: of('player').map(({ x, y }) => ({ x: x + HALF, y: y + HALF }))[0] ?? null,
