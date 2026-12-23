@@ -1,6 +1,7 @@
 import { sfx } from './audio.js';
 import { SCALE as S } from './levels.js';
 import { MAX_RANGE } from './enemies.js';
+import { t } from './strings.js';
 
 // The sword's arc and the flying notes: everything that resolves by touch.
 
@@ -27,7 +28,7 @@ const face = (p, o) => {
   p.fy = (o.y - p.y) / d;
 };
 
-export const createCombat = ({ game, bells, grid, pan, hurtPlayer, damage, ringBell, emit }) => {
+export const createCombat = ({ game, bells, grid, pan, hurtPlayer, damage, ringBell, setHint, emit }) => {
   const returnBolt = (b) => {
     const p = game.player;
     const to = b.owner.dead ? { x: b.x + p.fx, y: b.y + p.fy } : b.owner;
@@ -38,6 +39,7 @@ export const createCombat = ({ game, bells, grid, pan, hurtPlayer, damage, ringB
     b.returned = true;
     b.travelled = 0;
     sfx.deflect(pan(b.x));
+    setHint(t('hint.deflect'));
     emit('deflect', { x: b.x, y: b.y });
   };
 
@@ -59,6 +61,7 @@ export const createCombat = ({ game, bells, grid, pan, hurtPlayer, damage, ringB
       // otherwise the blade glances off. Surviving the song earns the next one.
       if (e.boss && (e.state !== 'recover' || e.opened >= OPENING)) {
         sfx.deflect(pan(e.x));
+        if (e.state !== 'recover') setHint(t('hint.glance'));
         return;
       }
       const force = KNOCK * (e.boss ? 0.12 : 1);
