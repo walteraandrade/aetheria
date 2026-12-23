@@ -75,8 +75,13 @@ body[data-device='gamepad'] { cursor: none; }
   to { transform: translate3d(8%, -3%, 0); }
 }
 body:not([data-screen='play']) .veil { opacity: 1; }
+body[data-screen='title'] .veil::after {
+  background:
+    radial-gradient(ellipse 46% 42% at 50% 50%, rgba(10, 13, 20, 0.62), transparent),
+    linear-gradient(rgba(10, 13, 20, 0.3), rgba(10, 13, 20, 0.45));
+}
 body[data-screen='death'] .veil::after { background: rgba(10, 11, 18, 0.9); }
-body[data-screen='ending'] .veil::after,
+body[data-screen='ending'] .veil::after { background: rgba(10, 13, 20, 0.66); }
 body[data-screen='settings'] .veil::after,
 body[data-screen='credits'] .veil::after { background: rgba(10, 13, 20, 0.88); }
 
@@ -282,7 +287,7 @@ body.in-run:not([data-screen='play']) #hud { opacity: 0; }
 
 #hud .legend { top: 1.2rem; right: 1.2rem; font-size: 1rem; color: var(--ink); opacity: 0.75; }
 
-.boss { top: 3.8rem; left: 50%; transform: translateX(-50%); width: min(28rem, 60vw); text-align: center; }
+.boss { bottom: 1.4rem; left: 50%; transform: translateX(-50%); width: min(28rem, 60vw); text-align: center; }
 .boss-name {
   font-family: var(--font-display);
   font-weight: 600;
@@ -347,6 +352,9 @@ body.in-run:not([data-screen='play']) #hud { opacity: 0; }
   background: linear-gradient(90deg, transparent, rgba(8, 10, 16, 0.86) 12% 88%, transparent);
   opacity: 0;
 }
+/* The boss bar takes the bottom edge, so nothing covers a boss at the top. */
+.boss:not([hidden]) ~ .toast { bottom: 5.2rem; }
+.boss:not([hidden]) ~ .stone { bottom: 10rem; }
 .toast.show { animation: toast 7s ease both; }
 @keyframes toast {
   0% { opacity: 0; }

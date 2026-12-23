@@ -149,6 +149,7 @@ export const createGame = ({ level, parsed, setHint, onEnd, onPortal, emit = () 
       return;
     }
     if (bossAlive()) return;
+    unsealed = true;
     setHint(good(t('hint.unsealed')));
     sealed.forEach((o) => emit('unseal', middle(o)));
   };
@@ -237,11 +238,13 @@ export const createGame = ({ level, parsed, setHint, onEnd, onPortal, emit = () 
     !doors.some((d) => !d.open && zoneAt(level.id, d.x, d.y)?.id === zone.id)
     && !game.enemies.some((e) => !e.dead && e.zone === zone.id);
 
+  let unsealed = false;
   const liftZones = () => zones.forEach((zone) => {
     if (game.lifted.has(zone.id) || !clear(zone)) return;
     game.lifted.add(zone.id);
     sfx.lift();
-    setHint(good(t('hint.lifted')));
+    // The same blow can break a seal and lift the mist; the seal is the news.
+    if (!unsealed) setHint(good(t('hint.lifted')));
     emit('lift', { zone: zone.id });
   });
 
@@ -383,7 +386,6 @@ export const createGame = ({ level, parsed, setHint, onEnd, onPortal, emit = () 
     stones.forEach((stone) => {
       const near = dist(p, stone) < 30 * S;
       if (near && !stone.near) {
-        setHint(t('stone.' + stone.id));
         emit('stone', { id: stone.id });
       }
       stone.near = near;
@@ -450,6 +452,7 @@ export const createGame = ({ level, parsed, setHint, onEnd, onPortal, emit = () 
     }
     game.zone = zoneAt(level.id, game.player.x, game.player.y);
     liftZones();
+    unsealed = false;
   };
 
   return {

@@ -103,7 +103,6 @@ test('a stone speaks when the player stands by it', () => {
   at(b.p, stone.x - 20 * S, stone.y);
   run(b.world, 0.2);
   assert.equal(stone.near, true);
-  assert.ok(said(b.log, 'stone.bridge'));
   assert.equal(count(b.log, 'stone'), 1);
 });
 

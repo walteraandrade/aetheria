@@ -83,6 +83,8 @@ export const wind = (e) => {
 };
 
 export const createEnemyAI = ({ game, level, grid, pan, hurtPlayer, ripple, setHint, emit }) => {
+  const told = {};
+
   // Two tiles of slack around the home zone, so a chase can spill over a
   // border without emptying the zone it belongs to.
   const leash = (e) => (x, y) => !e.zone || [-2 * TILE, 0, 2 * TILE].some((ox) =>
@@ -123,7 +125,10 @@ export const createEnemyAI = ({ game, level, grid, pan, hurtPlayer, ripple, setH
     e.root = randomRoot();
     const reaction = Math.max(0.45, KINDS[e.kind].reaction - 0.12 * (phaseOf(e) - 1));
     sing(e, e.queue.length * LEAP_TIME + reaction);
-    setHint(t(e.boss ? 'hint.bossSings' : 'hint.enemySings'));
+    // Said a few times, then left to the ear.
+    const line = e.boss ? 'hint.bossSings' : 'hint.enemySings';
+    told[line] = (told[line] ?? 0) + 1;
+    if (told[line] <= 2) setHint(t(line));
   };
 
   const aim = (e) => {

@@ -4,7 +4,7 @@ import { fx } from './fx.js';
 import { createSession } from './maps/session.js';
 import { fromAseprite } from './maps/fromAseprite.js';
 import { createGame } from './world.js';
-import { zoneAt } from './zones.js';
+import { ZONES, zoneAt } from './zones.js';
 import { TILE } from './levels.js';
 import { setLocale, t } from './strings.js';
 import { keyCommand, readPad, pressed, createRepeat, stickDirection, glyphsFor } from './input.js';
@@ -129,6 +129,7 @@ const onEnd = (won) => {
     tally = { ...runStats() };
     save.clear();
     inRun = false;
+    if (backdrop) backdrop.game.lifted = new Set(ZONES[START_MAP].map((z) => z.id));
     goTo('ending');
     return;
   }
@@ -343,6 +344,8 @@ const loadBackdrop = async () => {
   const { level, parsed } = fromAseprite(await res.json(), { baseUrl: '/maps/' });
   const world = createGame({ level, parsed, setHint: () => {}, onEnd: () => {} });
   world.resetRun(false);
+  // Half the valley sung awake, half still drowned: the promise of the game.
+  world.game.lifted = new Set(['clearing', 'crossroads', 'arena']);
   backdrop = world;
 };
 
