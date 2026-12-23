@@ -20,8 +20,7 @@ export const ensureAudio = () => {
     const Context = globalThis.AudioContext ?? globalThis.webkitAudioContext;
     if (!Context) return;
     ctx = new Context();
-    engine = createEngine(ctx, { tonic });
-    engine.setVolumes(volumes);
+    engine = createEngine(ctx, { tonic, volumes });
     if (music) engine.setMusic(music);
     setInterval(engine.tick, 25);
   }
@@ -43,8 +42,8 @@ export const setPaused = (value) => {
 export const singInterval = (semitones, root, voice, gain, pan = 0, delay = 0) =>
   live()?.singInterval(semitones, root, voice, gain, pan, delay);
 
-// Cuts every leap still sounding or waiting to sound.
-export const hush = () => engine?.hush();
+// Cuts what is sounding or waiting to sound: one voice's leaps, or every one.
+export const hush = (voice) => engine?.hush(voice);
 
 export const setMusic = (next) => {
   music = next;
@@ -59,7 +58,7 @@ const menuVoice = () => {
   if (!paused || !ctx) return live();
   if (!uiCtx) {
     uiCtx = new ctx.constructor();
-    uiEngine = createEngine(uiCtx, { tonic });
+    uiEngine = createEngine(uiCtx, { tonic, volumes });
   }
   uiEngine.setVolumes({ master: volumes.master, sfx: volumes.sfx });
   uiCtx.resume();

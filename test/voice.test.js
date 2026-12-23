@@ -65,3 +65,29 @@ test('a building is solid at its sides and back, and open at its door', async ()
     assert.equal(world.grid.blocked(x, y - TILE * 0.6, w, h), true, `${portal.to}: back`);
   }
 });
+
+test('walking into a side wall does not enter the building, walking into the door does', async () => {
+  const entered = [];
+  const session = createSession({ urlFor: (n) => `/maps/${n}.json`, setHint: () => {}, onEnd: () => {}, onPortal: () => entered.push(1) });
+  for (const [offset, enters] of [[-48, false], [48, false], [0, true]]) {
+    await session.restart('overworld', undefined, { keepProgress: false });
+    const { world } = session.state;
+    const portal = world.portals.find((o) => o.to === 'house');
+    world.game.enemies = [];
+    at(world.game.player, portal.x + TILE / 2 + offset, portal.y + 2.5 * TILE);
+    world.game.stick.y = -1;
+    for (let i = 0; i < 200 && world.game.running; i++) world.update(1 / 60);
+    assert.equal(!world.game.running, enters, `offset ${offset}`);
+  }
+});
+
+test('listening again cancels the replay a wrong bell left behind', () => {
+  const b = boot(room([[2, 6, 'P'], [5, 9, '2'], [12, 6, 'D']]));
+  const [door] = b.world.doors;
+  door.heard = true;
+  door.again = 0.5;
+  besideDoor(b);
+  b.world.interact();
+  run(b.world, door.song.length + 0.5);
+  assert.ok(door.sungT > door.song.length);
+});

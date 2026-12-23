@@ -751,7 +751,7 @@ export const draw = (ctx, world, { dt = 1 / 60, seeLeap = false, shake = 1, flas
   const inView = { x: cam.x, y: cam.y, w: view.vw, h: view.vh };
   game.enemies.forEach((e) => drawCrown(ctx, e, seeLeap, inView));
   if (seeLeap) {
-    doors.forEach((d) => drawLeap(ctx, d.song, d.sungT ?? Infinity, d.x + HALF, d.y - 50, inView));
+    doors.forEach((d) => drawLeap(ctx, d.song, d.sungT ?? Infinity, d.x + HALF, d.y - 70, inView));
     bells.forEach((b) => drawLeap(ctx, [b.key], b.sungT ?? Infinity, b.x, b.y - 76, inView));
   }
 

@@ -110,3 +110,31 @@ test('hush cuts both notes of a leap that is still being sung, and only those', 
   audio.hush();
   assert.equal(silenced().length, cut.length);
 });
+
+test('hushing one voice leaves the others ringing', () => {
+  audio.hush();
+  const start = made.length;
+  audio.singInterval(7, 55, 'bell', 0.2);
+  const bell = made.slice(start);
+  audio.singInterval(12, 55, 'monk', 0.2);
+  const monk = made.slice(start + bell.length);
+  // Envelopes also fall to zero, so count what the hush itself changed.
+  const cut = (nodes) => nodes.filter((n) => n.kind === 'gain' && n.gain.target === 0).length;
+  const before = [cut(bell), cut(monk)];
+  audio.hush('monk');
+  assert.equal(cut(bell), before[0]);
+  assert.equal(cut(monk), before[1] + 2);
+});
+
+test('a muted game has muted menus from their very first sound', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] });
+  const fresh = await import('../src/audio.js?muted');
+  fresh.setVolumes({ master: 0, music: 0, sfx: 0 });
+  fresh.setPaused(true);
+  fresh.ensureAudio();
+  const before = made.length;
+  fresh.sfx.ui();
+  // The engine builds its output trim first, then the master bus.
+  const [, master] = made.slice(before).filter((n) => n.kind === 'gain');
+  assert.equal(master.gain.value, 0);
+});

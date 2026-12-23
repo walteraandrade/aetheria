@@ -114,7 +114,7 @@ export const createSynth = (ctx) => {
   return { ctx, group, gainNode };
 };
 
-export const createEngine = (ctx, { tonic = 0 } = {}) => {
+export const createEngine = (ctx, { tonic = 0, volumes: initial = {} } = {}) => {
   const synth = createSynth(ctx);
   const { group, gainNode } = synth;
 
@@ -130,7 +130,9 @@ export const createEngine = (ctx, { tonic = 0 } = {}) => {
   limiter.release.value = 0.2;
   limiter.connect(trim);
 
-  const master = gainNode(BUS_LEVEL.master, limiter);
+  // Volumes are set at birth, not ramped to: the first sound may already be muted.
+  const levelOf = (name, value = 1) => BUS_LEVEL[name] * Math.max(0, Math.min(1, value));
+  const master = gainNode(levelOf('master', initial.master), limiter);
   const buses = { master };
   const reverb = (to) => {
     const c = ctx.createConvolver();
@@ -139,11 +141,11 @@ export const createEngine = (ctx, { tonic = 0 } = {}) => {
     return c;
   };
 
-  buses.sfx = gainNode(BUS_LEVEL.sfx, master);
+  buses.sfx = gainNode(levelOf('sfx', initial.sfx), master);
   const sfxIn = gainNode(1, buses.sfx);
   const sfxVerb = reverb(buses.sfx);
 
-  buses.music = gainNode(BUS_LEVEL.music, master);
+  buses.music = gainNode(levelOf('music', initial.music), master);
   const duck = gainNode(1, buses.music);
   const musicIn = gainNode(1, duck);
   musicIn.connect(gainNode(0.35, reverb(duck)));
@@ -151,12 +153,13 @@ export const createEngine = (ctx, { tonic = 0 } = {}) => {
   const music = createMusic(synth, { out: musicIn, tonic });
 
   let ducks = [];
-  const duckMusic = (from, to) => {
+  const duckMusic = (windows) => {
     const now = ctx.currentTime;
     const level = duck.gain;
-    ducks = duckWindows([...ducks, [from, to]], now);
+    ducks = duckWindows(windows, now);
     level.cancelScheduledValues(now);
     level.setValueAtTime(level.value, now);
+    if (!ducks.length) level.setTargetAtTime(1, now, 0.2);
     ducks.forEach(([a, b]) => {
       level.setTargetAtTime(DUCK, Math.max(a - 0.04, now), 0.025);
       level.setTargetAtTime(1, b, 0.2);
@@ -173,18 +176,20 @@ export const createEngine = (ctx, { tonic = 0 } = {}) => {
     return waves.get(key);
   };
 
-  // Sung notes are scheduled ahead, so a singer that dies must be cut by hand.
+  // Leaps are scheduled ahead, so a singer that dies must be cut by hand:
+  // `hush(voice)` cuts one voice, `hush()` all of them.
   let sung = [];
-  const hush = () => {
-    sung.forEach(({ bus }) => bus.gain.setTargetAtTime(0, ctx.currentTime, 0.04));
-    sung = [];
+  const hush = (voice) => {
+    const gone = (leap) => voice === undefined || leap.voice === voice;
+    sung.filter(gone).forEach(({ notes }) => notes.forEach((bus) => bus.gain.setTargetAtTime(0, ctx.currentTime, 0.04)));
+    sung = sung.filter((leap) => !gone(leap));
+    duckMusic(sung.map((leap) => leap.window));
   };
 
   const singNote = (voice, { midi, at, dur }, gain, pan, rings) => {
     const spec = voiceSpec(voice);
     const freq = midiToFreq(midi);
     const g = group(sfxIn, { pan, send: sfxVerb, sendAmount: spec.send });
-    sung = [...sung.filter((s) => s.until > ctx.currentTime), { bus: g.bus, until: at + 1.4 }];
     // Low notes are quieter to the ear than high ones at the same amplitude.
     const peak = gain * spec.level * Math.min(1.3, Math.max(0.75, (220 / freq) ** 0.25));
     // Only a struck voice may ring past its note, and only on the second one.
@@ -228,13 +233,16 @@ export const createEngine = (ctx, { tonic = 0 } = {}) => {
       const air = g.envelope(at, peak * spec.breath, 0.12, end);
       g.noise(at, stop, g.filter('bandpass', freq * 2, 6, air));
     }
+    return g.bus;
   };
 
   const singInterval = (semitones, root, voice, gain, pan = 0, delay = 0) => {
     const [first, second] = leapNotes(root, semitones, ctx.currentTime + delay);
-    singNote(voice, first, gain, pan, false);
-    singNote(voice, second, gain, pan, true);
-    duckMusic(first.at, second.at + second.dur + 0.05);
+    const notes = [singNote(voice, first, gain, pan, false), singNote(voice, second, gain, pan, true)];
+    const window = [first.at, second.at + second.dur + 0.05];
+    // A struck voice rings on for a moment past its window.
+    sung = [...sung.filter((leap) => leap.window[1] + 1.2 > ctx.currentTime), { voice, notes, window }];
+    duckMusic([...ducks, window]);
   };
 
   const shot = (pan = 0, sendAmount = 0.12) => group(sfxIn, { pan, send: sfxVerb, sendAmount });
@@ -341,7 +349,7 @@ export const createEngine = (ctx, { tonic = 0 } = {}) => {
       if (!buses[name] || !Number.isFinite(value)) return;
       const level = buses[name].gain;
       level.cancelScheduledValues(ctx.currentTime);
-      level.setTargetAtTime(BUS_LEVEL[name] * Math.max(0, Math.min(1, value)), ctx.currentTime, RAMP);
+      level.setTargetAtTime(levelOf(name, value), ctx.currentTime, RAMP);
     });
   };
 

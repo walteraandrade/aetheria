@@ -35,6 +35,7 @@ const save = createSave(storage);
 let screens = ['title'];
 let inRun = false;
 let loading = false;
+let interrupted = false;
 let device = 'keyboard';
 let lifted = new Set();
 let tally = { time: 0, falls: 0 };
@@ -149,6 +150,7 @@ const session = createSession({
 
 const enterRun = async (load) => {
   loading = true;
+  interrupted = false;
   inRun = true;
   hud.reset();
   goTo();
@@ -160,6 +162,8 @@ const enterRun = async (load) => {
     goTo('title');
   } finally {
     loading = false;
+    // Whatever took the player away while the map loaded still counts.
+    if (interrupted) pause();
   }
 };
 
@@ -293,6 +297,7 @@ document.addEventListener('contextmenu', (e) => e.preventDefault());
 
 const interrupt = () => {
   releaseKeys();
+  interrupted = true;
   pause();
 };
 window.addEventListener('blur', interrupt);

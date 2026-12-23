@@ -113,7 +113,9 @@ export const createGame = ({ level, parsed, setHint, onEnd, onPortal, emit = () 
   const overlaps = (p, o) =>
     p.x - p.w / 2 < o.x + o.w && p.x + p.w / 2 > o.x && p.y - p.h / 2 < o.y + o.h && p.y + p.h / 2 > o.y;
 
-  const portalUnder = (p) => portals.find((o) => overlaps(p, o));
+  // Brushing a building's wall is not walking in: the body's middle must be in
+  // the doorway.
+  const portalUnder = (p) => portals.find((o) => p.x > o.x && p.x < o.x + o.w && overlaps(p, o));
 
   const endRun = (won) => {
     if (!game.running) return;
@@ -138,7 +140,7 @@ export const createGame = ({ level, parsed, setHint, onEnd, onPortal, emit = () 
 
   const kill = (e) => {
     const p = game.player;
-    if (e.state === 'sing') hush();
+    if (e.state === 'sing') hush(e.kind);
     e.dead = true;
     silence(e);
     sfx.enemyDie(pan(e.x));
@@ -172,7 +174,7 @@ export const createGame = ({ level, parsed, setHint, onEnd, onPortal, emit = () 
       return;
     }
     if (e.kind === 'monk' && singing) {
-      hush();
+      hush(e.kind);
       wind(e);
       setHint(good(t('hint.silenced')));
     }
@@ -188,6 +190,7 @@ export const createGame = ({ level, parsed, setHint, onEnd, onPortal, emit = () 
   const doorSing = (door) => {
     if (door.open) return;
     door.step = 0;
+    door.again = 0;
     door.cooldown = door.song.length + 0.3;
     door.sungT = 0;
     game.voice = door.song.length;

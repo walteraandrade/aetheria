@@ -33,6 +33,11 @@ test('garbage, or a save from another version, is ignored', () => {
   }
 });
 
+test('a damaged list of zones does not lose the walk', () => {
+  const storage = memoryStorage({ 'aetheria.save': '{"v":1,"data":{"a":1},"lifted":5}' });
+  assert.deepEqual(createSave(storage).load(), { data: { a: 1 }, lifted: [] });
+});
+
 test('clear forgets the walk', () => {
   const save = createSave(memoryStorage());
   save.write({ a: 1 }, []);

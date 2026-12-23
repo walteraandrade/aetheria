@@ -5,6 +5,8 @@ them, creatures sing before they strike. The mist took the colour and the
 music; listening gives them back. The answer is always spatial (move, roll,
 strike), never "name the interval".
 
+![Colour comes back as the mist lifts](docs/media/lift.jpg)
+
 ## Controls
 
 | action | keyboard / mouse | gamepad |

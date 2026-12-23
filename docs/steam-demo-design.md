@@ -6,7 +6,8 @@ the end without anyone explaining anything.
 **The hook: the world gets its colour and its music back as you learn to
 listen.** The mist swallowed both. Every zone starts drowned in cold mist with
 one thin drone. Clear it (its doors open, its creatures silent) and the mist
-lifts, colour floods in, and one more layer joins the music. Progress is
+lifts, colour floods in, and the music fills out (five layers, spread over all
+the zones). Progress is
 something you see and hear, not a number.
 
 The inviolable rules in `CLAUDE.md` still hold. This file adds to them.

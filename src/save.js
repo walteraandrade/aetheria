@@ -9,7 +9,7 @@ export const createSave = (storage) => ({
     try {
       const saved = JSON.parse(storage.getItem(KEY));
       if (saved?.v !== VERSION || !saved.data || saved.data.completed) return null;
-      return { data: saved.data, lifted: saved.lifted ?? [] };
+      return { data: saved.data, lifted: Array.isArray(saved.lifted) ? saved.lifted : [] };
     } catch {
       return null;
     }
