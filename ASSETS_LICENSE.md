@@ -5,16 +5,13 @@
 - Source: https://pixelfrog-assets.itch.io/tiny-swords
 - Files: `public/assets/tiny-swords/**`
   - `blue-warrior/`, `red-warrior/` — Knight and Goblin troop sheets, used for
-    the player, the grunt and the boss.
+    the player and the grunt.
   - `terrain/` — floor and wall tilemaps, sliced by `tools/slice-tiles.lua`
     into the per-map tilesets.
-  - `ui/` — `panel.png` (Banners/Carved_9Slides), `ribbon.png`
-    (Ribbons/Ribbon_Yellow_3Slides), `button-blue*.png` / `button-red*.png`
-    (Buttons/Button_{Blue,Red}_3Slides), used for the start and end screens.
   - `deco/` — a subset of `Deco/` props (mushrooms, rocks, bushes, bones,
     signs), scattered as non-solid scenery.
   - `terrain/palette-1.png` … `palette-5.png` (Terrain/Tileset colour variants)
-    and `terrain/shadow.png` — the autotiled ground and cliffs.
+    — the autotiled ground and cliffs.
   - `archer/`, `monk/`, `mother/`, `warden/` — further troop sheets; `scout/` —
     `sheet.png` (torch goblin).
   - `buildings/` — `house.png`, `monastery.png`, drawn over portals.

@@ -7,7 +7,7 @@ const EDGE = 1e-3;
 const STEP = 8 * S;
 const NUDGE = 14 * S;
 
-export const createGrid = ({ level, solids, doors }) => {
+export const createGrid = ({ level, solids, doors, blocks = [] }) => {
   const cols = level.map[0].length;
   const rows = level.map.length;
   const walls = new Set(solids.map((s) => (s.y / TILE) * cols + s.x / TILE));
@@ -27,7 +27,8 @@ export const createGrid = ({ level, solids, doors }) => {
         if (solidCell(c, r)) return true;
       }
     }
-    return false;
+    return blocks.some((o) =>
+      x - w / 2 < o.x + o.w - EDGE && x + w / 2 > o.x + EDGE && y - h / 2 < o.y + o.h - EDGE && y + h / 2 > o.y + EDGE);
   };
 
   const sees = (a, b) => {

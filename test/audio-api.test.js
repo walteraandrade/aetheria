@@ -10,7 +10,8 @@ const made = [];
 const contexts = [];
 const param = () => ({
   value: 0,
-  setValueAtTime() {}, linearRampToValueAtTime() {}, setTargetAtTime() {}, cancelScheduledValues() {},
+  setTargetAtTime(v) { this.target = v; },
+  setValueAtTime() {}, linearRampToValueAtTime() {}, cancelScheduledValues() {},
 });
 const node = (kind) => {
   const n = {
@@ -70,8 +71,14 @@ test('pause suspends, ensureAudio does not undo it, and nothing queues up meanwh
   assert.equal(contexts.length, 1);
   assert.equal(contexts[0].state, 'suspended');
   const before = made.length;
-  playEverything();
+  SFX.filter((name) => !name.startsWith('ui')).forEach((name) => audio.sfx[name](0.5));
+  audio.singInterval(7, 55, 'bell', 0.2);
   assert.equal(made.length, before);
+  audio.sfx.ui();
+  audio.sfx.uiBack();
+  assert.equal(contexts.length, 2, 'menus speak through their own context');
+  assert.equal(contexts[0].state, 'suspended');
+  assert.equal(contexts[1].state, 'running');
   audio.setPaused(false);
   assert.equal(contexts[0].state, 'running');
 });
@@ -86,4 +93,20 @@ test('every sound source is stopped and releases its nodes when it ends', () => 
   sources.forEach((s) => assert.ok(s.started && Number.isFinite(s.stopAt)));
   sources.forEach((s) => s.onended());
   assert.deepEqual(fresh.filter((n) => !n.released).map((n) => n.kind), []);
+});
+
+test('hush cuts both notes of a leap that is still being sung, and only those', () => {
+  audio.hush();
+  audio.sfx.sword(0);
+  const before = made.length;
+  audio.singInterval(7, 55, 'mother', 0.2, 0, 0);
+  const sungGains = made.slice(before).filter((n) => n.kind === 'gain');
+  const silenced = () => made.filter((n) => n.kind === 'gain' && n.gain.target === 0);
+  const already = silenced().length;
+  audio.hush();
+  const cut = silenced();
+  assert.equal(cut.length - already, 2);
+  assert.ok(cut.slice(-2).every((n) => sungGains.includes(n)));
+  audio.hush();
+  assert.equal(silenced().length, cut.length);
 });

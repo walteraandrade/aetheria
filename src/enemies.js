@@ -90,7 +90,7 @@ export const createEnemyAI = ({ game, level, grid, pan, hurtPlayer, ripple, setH
   const leash = (e) => (x, y) => !e.zone || [-2 * TILE, 0, 2 * TILE].some((ox) =>
     [-2 * TILE, 0, 2 * TILE].some((oy) => zoneAt(level.id, x + ox, y + oy)?.id === e.zone));
 
-  const voiceFree = (e) => game.enemies.every((o) =>
+  const voiceFree = (e) => game.voice <= 0 && game.enemies.every((o) =>
     o === e || o.dead || (o.state !== 'sing' && o.queue.length === 0));
 
   const distance = (e) => Math.hypot(game.player.x - e.x, game.player.y - e.y);

@@ -1,4 +1,4 @@
-import { ensureAudio, setVolumes, setPaused, setMusic, sfx } from './audio.js';
+import { ensureAudio, hush, setVolumes, setPaused, setMusic, sfx } from './audio.js';
 import { draw } from './render.js';
 import { fx } from './fx.js';
 import { createSession } from './maps/session.js';
@@ -189,6 +189,7 @@ const leaveToTitle = () => {
     if (world.game.player.hp > 0) save.write(session.serialize(), lifted);
     world.game.running = false;
   }
+  hush();
   inRun = false;
   fx.reset();
   goTo('title');
@@ -361,13 +362,17 @@ const moveBackdrop = (dt) => {
   game.time = drift;
 };
 
+// Five layers spread over every zone that can be woken; the house never slept.
+const WAKEABLE = Object.values(ZONES).flat().filter((z) => z.id !== 'house').length;
+const musicLayers = (zones) => Math.ceil(([...zones].filter((id) => id !== 'house').length * 5) / WAKEABLE);
+
 const playMusic = (world, state) => {
   if (inRun) world.game.lifted.forEach((id) => lifted.add(id));
   const zone = inRun ? state?.zone : zoneAt(START_MAP, TILE, TILE);
   setMusic({
     zone: zone?.id,
     mode: zone?.mode,
-    layers: inRun ? Math.min(5, lifted.size) : 0,
+    layers: inRun ? musicLayers(lifted) : 0,
     danger: inRun && Boolean(state?.danger),
     boss: inRun && Boolean(state?.boss),
   });

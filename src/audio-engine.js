@@ -173,10 +173,18 @@ export const createEngine = (ctx, { tonic = 0 } = {}) => {
     return waves.get(key);
   };
 
+  // Sung notes are scheduled ahead, so a singer that dies must be cut by hand.
+  let sung = [];
+  const hush = () => {
+    sung.forEach(({ bus }) => bus.gain.setTargetAtTime(0, ctx.currentTime, 0.04));
+    sung = [];
+  };
+
   const singNote = (voice, { midi, at, dur }, gain, pan, rings) => {
     const spec = voiceSpec(voice);
     const freq = midiToFreq(midi);
     const g = group(sfxIn, { pan, send: sfxVerb, sendAmount: spec.send });
+    sung = [...sung.filter((s) => s.until > ctx.currentTime), { bus: g.bus, until: at + 1.4 }];
     // Low notes are quieter to the ear than high ones at the same amplitude.
     const peak = gain * spec.level * Math.min(1.3, Math.max(0.75, (220 / freq) ** 0.25));
     // Only a struck voice may ring past its note, and only on the second one.
@@ -337,6 +345,6 @@ export const createEngine = (ctx, { tonic = 0 } = {}) => {
     });
   };
 
-  return { singInterval, sfx, setVolumes, setMusic: music.set, tick: music.tick };
+  return { singInterval, hush, sfx, setVolumes, setMusic: music.set, tick: music.tick };
 };
 

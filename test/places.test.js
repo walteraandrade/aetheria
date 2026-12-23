@@ -64,7 +64,7 @@ test('the wrong bell bites for 1, never kills, and the door sings again', () => 
   assert.equal(b.p.hp, 4);
   assert.ok(said(b.log, 'hint.wrongBell'));
   assert.ok(!sangAt(b.game, door));
-  run(b.world, 0.7);
+  run(b.world, 1.2);
   assert.ok(sangAt(b.game, door));
   b.p.hp = 1;
   b.world.bells[0].cooldown = 0;

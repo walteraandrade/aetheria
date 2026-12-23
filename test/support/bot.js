@@ -18,7 +18,8 @@ const NEIGHBOURS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 // Breadth-first from the player: distances and first parents for every cell
 // that can be walked to. Portals are obstacles unless they are the goal.
 export const flood = (world, goal) => {
-  const { level, game } = world;
+  const { level, game, grid } = world;
+  const { w, h } = game.player;
   const closed = new Set(world.doors.filter((d) => !d.open).map((d) => key(...cellOf(middle(d)))));
   const gates = new Set(world.portals.map((o) => key(...cellOf(middle(o)))));
   if (goal) gates.delete(key(...cellOf(goal)));
@@ -31,6 +32,10 @@ export const flood = (world, goal) => {
       const k = key(c + dc, r + dr);
       if (parents.has(k) || closed.has(k) || gates.has(k)) continue;
       if ((level.map[r + dr]?.[c + dc] ?? '#') === '#') continue;
+      // Buildings are thinner than a cell, so ask the grid about the step itself.
+      const there = centre(c + dc, r + dr);
+      const from = centre(c, r);
+      if (grid.blocked((from.x + there.x) / 2, (from.y + there.y) / 2, w, h) || grid.blocked(there.x, there.y, w, h)) continue;
       parents.set(k, [c, r]);
       queue.push([c + dc, r + dr]);
     }

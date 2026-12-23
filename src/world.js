@@ -1,10 +1,11 @@
-import { singInterval, sfx } from './audio.js';
+import { hush, singInterval, sfx } from './audio.js';
 import { INTERVALS, randomRoot } from './intervals.js';
 import { TILE, SCALE as S } from './levels.js';
 import { ZONES, zoneAt } from './zones.js';
 import { t } from './strings.js';
 import { buildDeco } from './deco.js';
 import { createGrid } from './physics.js';
+import { footprint } from './buildings.js';
 import { createEnemyAI, spawnEnemy, phaseOf, silence, wind } from './enemies.js';
 import { createCombat } from './combat.js';
 
@@ -72,7 +73,7 @@ export const createGame = ({ level, parsed, setHint, onEnd, onPortal, emit = () 
   const bundle = parsed ?? parseMap(level);
   const { solids, bells, doors, enemySpawns, playerSpawn } = bundle;
   const deco = buildDeco(level, { ...bundle, portals: bundle.portals ?? [] });
-  const grid = createGrid({ level, solids, doors });
+  const grid = createGrid({ level, solids, doors, blocks: (bundle.portals ?? []).flatMap(footprint) });
   const zones = ZONES[level.id] ?? [];
 
   const game = {
@@ -87,6 +88,9 @@ export const createGame = ({ level, parsed, setHint, onEnd, onPortal, emit = () 
     lifted: new Set(),
     time: 0,
     grace: 0,
+    // Seconds left of a door's song. One voice at a time: creatures wait for it,
+    // and doors wait for creatures.
+    voice: 0,
     win: false,
     keys: {},
     stick: { x: 0, y: 0 },
@@ -114,6 +118,7 @@ export const createGame = ({ level, parsed, setHint, onEnd, onPortal, emit = () 
   const endRun = (won) => {
     if (!game.running) return;
     game.running = false;
+    hush();
     game.win = won;
     if (won) sfx.victory();
     onEnd(won);
@@ -133,6 +138,7 @@ export const createGame = ({ level, parsed, setHint, onEnd, onPortal, emit = () 
 
   const kill = (e) => {
     const p = game.player;
+    if (e.state === 'sing') hush();
     e.dead = true;
     silence(e);
     sfx.enemyDie(pan(e.x));
@@ -166,6 +172,7 @@ export const createGame = ({ level, parsed, setHint, onEnd, onPortal, emit = () 
       return;
     }
     if (e.kind === 'monk' && singing) {
+      hush();
       wind(e);
       setHint(good(t('hint.silenced')));
     }
@@ -176,10 +183,14 @@ export const createGame = ({ level, parsed, setHint, onEnd, onPortal, emit = () 
     }
   };
 
+  const quiet = () => game.enemies.every((e) => e.dead || (e.state !== 'sing' && !e.queue.length));
+
   const doorSing = (door) => {
     if (door.open) return;
     door.step = 0;
     door.cooldown = door.song.length + 0.3;
+    door.sungT = 0;
+    game.voice = door.song.length;
     game.activeDoor = door;
     const at = middle(door);
     const gain = Math.max(0.08, 0.26 - dist(game.player, at) / (1200 * S));
@@ -191,6 +202,7 @@ export const createGame = ({ level, parsed, setHint, onEnd, onPortal, emit = () 
   const ringBell = (bell) => {
     if (bell.cooldown > 0) return;
     bell.cooldown = 0.9;
+    bell.sungT = 0;
     singInterval(INTERVALS[bell.key].semitones, bell.root, 'bell', 0.2, pan(bell.x));
     ripple(bell.x, bell.y, '#8f7fd4');
   };
@@ -218,7 +230,7 @@ export const createGame = ({ level, parsed, setHint, onEnd, onPortal, emit = () 
       }
       sfx.wrongBell();
       setHint(bad(t('hint.wrongBell')));
-      door.again = 0.6;
+      door.again = 1.1;
       return;
     }
     door.step++;
@@ -266,6 +278,7 @@ export const createGame = ({ level, parsed, setHint, onEnd, onPortal, emit = () 
     game.win = false;
     game.activeDoor = null;
     game.grace = 2;
+    game.voice = 0;
     game.stick = { x: 0, y: 0 };
     // Landing on a portal must not bounce the player straight back through it.
     game.portalLock = portalUnder(game.player) !== undefined;
@@ -298,7 +311,7 @@ export const createGame = ({ level, parsed, setHint, onEnd, onPortal, emit = () 
       return;
     }
     const door = doors.find((d) => !d.open && dist(p, middle(d)) < 44 * S);
-    if (door && door.cooldown <= 0) {
+    if (door && door.cooldown <= 0 && quiet()) {
       doorSing(door);
       setHint(t('hint.doorSang'));
     }
@@ -397,8 +410,7 @@ export const createGame = ({ level, parsed, setHint, onEnd, onPortal, emit = () 
       stone.near = near;
     });
     // The world sings on its own, but never over a creature's voice.
-    const quiet = game.enemies.every((e) => e.dead || e.state !== 'sing');
-    const door = quiet && doors.find((d) => !d.open && !d.heard && dist(p, middle(d)) < 110 * S);
+    const door = quiet() && game.voice <= 0 && doors.find((d) => !d.open && !d.heard && dist(p, middle(d)) < 110 * S);
     if (door) {
       door.heard = true;
       doorSing(door);
@@ -430,12 +442,19 @@ export const createGame = ({ level, parsed, setHint, onEnd, onPortal, emit = () 
     p.sword = Math.max(0, p.sword - dt);
     p.swordCd = Math.max(0, p.swordCd - dt);
     p.dodgeCd = Math.max(0, p.dodgeCd - dt);
-    bells.forEach((b) => { b.cooldown = Math.max(0, b.cooldown - dt); });
+    game.voice = Math.max(0, game.voice - dt);
+    bells.forEach((b) => {
+      b.cooldown = Math.max(0, b.cooldown - dt);
+      b.sungT = (b.sungT ?? Infinity) + dt;
+    });
     doors.forEach((d) => {
       d.cooldown = Math.max(0, d.cooldown - dt);
+      d.sungT = (d.sungT ?? Infinity) + dt;
       if (d.again <= 0) return;
       d.again -= dt;
-      if (d.again <= 0) doorSing(d);
+      if (d.again > 0) return;
+      if (quiet() && game.voice <= 0) doorSing(d);
+      else d.again = 0.1;
     });
 
     movePlayer(dt);
@@ -462,7 +481,7 @@ export const createGame = ({ level, parsed, setHint, onEnd, onPortal, emit = () 
   };
 
   return {
-    game, level, solids, bells, doors, deco, portals, shrines, vessels, stones,
+    game, level, grid, solids, bells, doors, deco, portals, shrines, vessels, stones,
     update, interact, swing, dodge, resetRun,
   };
 };

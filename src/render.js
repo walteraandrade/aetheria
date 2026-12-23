@@ -6,6 +6,7 @@ import { CHUNK, createTerrain, terrainReady } from './terrain.js';
 import { createLiftTracker, createMistLayer, liftRadius } from './mist.js';
 import { fx, viewFor, cameraFor } from './fx.js';
 import { canvas, baked } from './tileset.js';
+import { buildingOver } from './buildings.js';
 import {
   ACTORS, ACTOR_SCALE, drawActor, drawProp, drawStrip, drawImageAt, drawGlow, shadow,
   bellFrame, bellBody, brazier, standingStone, crystalHeart, preload,
@@ -145,7 +146,7 @@ const drawShadow = (ctx, x, y, w) => ctx.drawImage(shadow(), x - w / 2, y - w / 
 const drawBell = (ctx, bell) => {
   const base = bell.y + 26;
   drawShadow(ctx, bell.x, base, 92);
-  const ringing = Math.max(0, Math.min(1, bell.cooldown / 0.9));
+  const ringing = Math.max(0, 1 - (bell.sungT ?? Infinity) / 0.9);
   if (ringing > 0) {
     ctx.globalCompositeOperation = 'lighter';
     drawGlow(ctx, '255,200,110', bell.x, bell.y - 18, 150, 150, ringing * 0.7);
@@ -154,7 +155,7 @@ const drawBell = (ctx, bell) => {
   ctx.drawImage(bellFrame(), bell.x - 40, base - 90);
   ctx.save();
   ctx.translate(bell.x, base - 68);
-  ctx.rotate(Math.sin((0.9 - (bell.cooldown || 0.9)) * 17) * 0.55 * ringing);
+  ctx.rotate(Math.sin(Math.min(1, bell.sungT ?? 0) * 17) * 0.55 * ringing);
   ctx.drawImage(bellBody(), -28, -2);
   ctx.restore();
 };
@@ -303,11 +304,6 @@ const drawStone = (ctx, stone) => {
   ctx.globalCompositeOperation = 'lighter';
   drawGlow(ctx, '110,230,240', stone.x, stone.y - 8, 70, 80, stone.near ? 0.6 + 0.2 * Math.sin(clock * 5) : 0.12);
   ctx.globalCompositeOperation = 'source-over';
-};
-
-const BUILDINGS = {
-  house: { name: 'buildings/house', w: 128, h: 192, foot: 172, scale: 0.84 },
-  choir: { name: 'buildings/monastery', w: 192, h: 320, foot: 300, scale: 0.66 },
 };
 
 const drawBuilding = (ctx, portal, build, player, variant) => {
@@ -461,8 +457,27 @@ const note = (ctx, x, y, size, color) => {
 
 const headHeight = (e) => (e.kind === 'mother' ? 150 : e.kind === 'boss' ? 124 : 88);
 
+// Two dots, as far apart as the two notes. It shows, it never names. Kept inside
+// the view, because a far door can still be heard.
+const drawLeap = (ctx, song, sungT, at, top, frame) => {
+  const leap = sungT < song.length ? INTERVALS[song[Math.floor(sungT)]]?.semitones : null;
+  if (leap == null) return;
+  const x = Math.max(frame.x + 30, Math.min(frame.x + frame.w - 30, at));
+  const base = Math.max(frame.y + 14 + leap * 5, Math.min(frame.y + frame.h - 20, top));
+  [[x - 11, base], [x + 11, base - leap * 5]].forEach(([cx, cy]) => {
+    ctx.fillStyle = '#1b1c30';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 9, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 6, 0, TAU);
+    ctx.fill();
+  });
+};
+
 // What floats over a creature: its song, its wounds, its weariness.
-const drawCrown = (ctx, e, seeLeap, ceiling) => {
+const drawCrown = (ctx, e, seeLeap, frame) => {
   if (e.dead) return;
   const top = e.y + e.h / 2 + 4 - headHeight(e);
   if (e.state === 'sing') {
@@ -474,23 +489,7 @@ const drawCrown = (ctx, e, seeLeap, ceiling) => {
       note(ctx, x, top + 14 - p * 36, 14, '#fff5dc');
     }
     ctx.globalAlpha = 1;
-    const song = e.song ?? [];
-    if (seeLeap && song.length) {
-      // Two dots, as far apart as the two notes. It shows, it never names.
-      const leap = INTERVALS[song[Math.max(0, Math.min(song.length - 1, Math.floor(e.songT ?? 0)))]]?.semitones ?? 0;
-      // A tall singer near the top edge must not carry the dots off screen.
-      const base = Math.max(top - 14, ceiling + 14 + Math.max(0, leap) * 5);
-      [[e.x - 11, base], [e.x + 11, base - leap * 5]].forEach(([x, y]) => {
-        ctx.fillStyle = '#1b1c30';
-        ctx.beginPath();
-        ctx.arc(x, y, 9, 0, TAU);
-        ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(x, y, 6, 0, TAU);
-        ctx.fill();
-      });
-    }
+    if (seeLeap) drawLeap(ctx, e.song ?? [], e.songT ?? 0, e.x, top - 14, frame);
   }
   if (e.state === 'recover') {
     for (let i = 0; i < 3; i++) {
@@ -729,7 +728,7 @@ export const draw = (ctx, world, { dt = 1 / 60, seeLeap = false, shake = 1, flas
   const things = [];
   const put = (y, paint) => things.push({ y, paint });
   portals.forEach((portal) => {
-    const build = BUILDINGS[portal.to];
+    const build = buildingOver(portal);
     if (!build) drawExit(ctx, portal);
     else put(portal.y + TILE - 8, () => drawBuilding(ctx, portal, build, p, variant(portal.x, portal.y)));
   });
@@ -749,7 +748,12 @@ export const draw = (ctx, world, { dt = 1 / 60, seeLeap = false, shake = 1, flas
   game.enemies.forEach((e) => drawRing(ctx, e));
   (game.bolts ?? []).forEach((b) => drawBolt(ctx, b));
   fx.particles.forEach((q) => drawParticle(ctx, q));
-  game.enemies.forEach((e) => drawCrown(ctx, e, seeLeap, cam.y));
+  const inView = { x: cam.x, y: cam.y, w: view.vw, h: view.vh };
+  game.enemies.forEach((e) => drawCrown(ctx, e, seeLeap, inView));
+  if (seeLeap) {
+    doors.forEach((d) => drawLeap(ctx, d.song, d.sungT ?? Infinity, d.x + HALF, d.y - 50, inView));
+    bells.forEach((b) => drawLeap(ctx, [b.key], b.sungT ?? Infinity, b.x, b.y - 76, inView));
+  }
 
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   const frame = [view.ox, view.oy, view.vw * view.scale, view.vh * view.scale];

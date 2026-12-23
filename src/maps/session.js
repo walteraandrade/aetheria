@@ -1,4 +1,5 @@
 import { createGame } from '../world.js';
+import { hush } from '../audio.js';
 import { fromAseprite } from './fromAseprite.js';
 
 // Holds the player across maps: which doors are open, what each door and bell
@@ -136,6 +137,7 @@ export const createSession = ({ urlFor, textsFor, setHint, onEnd, onPortal, onEn
     if (state.world) state.world.game.running = false;
     const { doc, baseUrl } = await loadDoc(name);
     remember();
+    hush();
     const { level, parsed } = fromAseprite(doc, { ...(textsFor?.(name) ?? {}), spawnAt, at: position, baseUrl });
 
     const world = createGame({

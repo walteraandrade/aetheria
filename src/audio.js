@@ -43,9 +43,29 @@ export const setPaused = (value) => {
 export const singInterval = (semitones, root, voice, gain, pan = 0, delay = 0) =>
   live()?.singInterval(semitones, root, voice, gain, pan, delay);
 
+// Cuts every leap still sounding or waiting to sound.
+export const hush = () => engine?.hush();
+
 export const setMusic = (next) => {
   music = next;
   engine?.setMusic(next);
 };
 
-export const sfx = Object.fromEntries(SFX.map((name) => [name, (pan) => live()?.sfx[name](pan)]));
+// Menus must answer while the game's own clock is stopped, so they get a second
+// context, built the first time a menu speaks over a paused game.
+let uiCtx = null;
+let uiEngine = null;
+const menuVoice = () => {
+  if (!paused || !ctx) return live();
+  if (!uiCtx) {
+    uiCtx = new ctx.constructor();
+    uiEngine = createEngine(uiCtx, { tonic });
+  }
+  uiEngine.setVolumes({ master: volumes.master, sfx: volumes.sfx });
+  uiCtx.resume();
+  return uiEngine;
+};
+
+export const sfx = Object.fromEntries(SFX.map((name) => [name, name.startsWith('ui')
+  ? () => menuVoice()?.sfx[name]()
+  : (pan) => live()?.sfx[name](pan)]));

@@ -87,7 +87,6 @@ export const STRINGS = {
     'hint.hurtDash': 'It came straight at you. Remember that voice, and step aside.',
     'hint.hurtRing': 'The blast swelled into you. When you hear that again, be far.',
     'hint.hurtSweep': 'The ring closed from outside. That voice wants you close to the singer.',
-    'hint.hurtTouch': 'Touching it burns.',
     'hint.hurtBolt': 'A thrown note struck you. Meet the next one with your blade.',
     'hint.deflect': 'Your blade sends the note home.',
     'hint.glance': 'The blade glances off. Outlast the song, then strike while it catches its breath.',
@@ -97,7 +96,7 @@ export const STRINGS = {
     'hint.vessel': 'Something in you widens. <strong>One more heart.</strong>',
     'hint.sealed': 'Sealed. Something here is still keeping it.',
     'hint.unsealed': 'Far off, a seal gives way.',
-    'hint.lifted': 'The mist lifts. Listen: the world has one more voice.',
+    'hint.lifted': 'The mist lifts. Listen: something that was lost is singing again.',
 
     'zone.clearing': 'The Quiet Clearing',
     'zone.bridge': 'The Narrow Crossing',
@@ -213,7 +212,6 @@ export const STRINGS = {
     'hint.hurtDash': 'Ela veio reto em você. Guarde essa voz e saia da frente.',
     'hint.hurtRing': 'O estouro cresceu até você. Quando ouvir isso de novo, esteja longe.',
     'hint.hurtSweep': 'O anel fechou de fora para dentro. Essa voz quer você colado em quem canta.',
-    'hint.hurtTouch': 'Encostar nela queima.',
     'hint.hurtBolt': 'Uma nota atirada te acertou. Receba a próxima com a lâmina.',
     'hint.deflect': 'Sua lâmina devolve a nota.',
     'hint.glance': 'A lâmina escorrega. Aguente o canto e golpeie enquanto ela recupera o fôlego.',
@@ -223,7 +221,7 @@ export const STRINGS = {
     'hint.vessel': 'Alguma coisa em você se alarga. <strong>Mais um coração.</strong>',
     'hint.sealed': 'Selada. Algo aqui ainda a segura.',
     'hint.unsealed': 'Longe dali, um selo cede.',
-    'hint.lifted': 'A névoa sobe. Escute: o mundo tem mais uma voz.',
+    'hint.lifted': 'A névoa sobe. Escute: algo que estava perdido voltou a cantar.',
 
     'zone.clearing': 'A Clareira Calada',
     'zone.bridge': 'A Passagem Estreita',
