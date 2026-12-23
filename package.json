@@ -11,7 +11,9 @@
     "check": "npm run build && npm run map:verify && npm test",
     "map:export": "aseprite -b --script-param file=assets/maps/overworld.aseprite --script-param out=public/maps/overworld.json --script tools/export-map.lua",
     "map:verify": "node tools/verify-roundtrip.mjs",
-    "map:build": "tools/build-maps.sh"
+    "map:build": "tools/build-maps.sh",
+    "desktop": "node tools/package-desktop.mjs --run",
+    "desktop:package": "node tools/package-desktop.mjs"
   },
   "devDependencies": {
     "vite": "^7.0.0"
