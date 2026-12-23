@@ -1,7 +1,7 @@
 # Aetheria — Steam demo design and build contract
 
 The bar: a stranger opens this on Steam, is hooked in 60 seconds, and plays to
-the end (about 30 minutes) without anyone explaining anything.
+the end without anyone explaining anything.
 
 **The hook: the world gets its colour and its music back as you learn to
 listen.** The mist swallowed both. Every zone starts drowned in cold mist with
@@ -30,7 +30,8 @@ Each leap means one move, always, for every creature:
   the player's distance, bolt overlaps the body. Never by timer.
 - Touching a creature that is not charging pushes; it does not hurt.
 - After an attack a creature is winded (`recover`): that is the opening.
-- The wrong bell bites for 1, but never kills, and the door sings again.
+- A boss only bleeds while winded, two hits per opening. Otherwise swinging blindly beats listening.
+- The wrong bell bites for 1, but never kills. The door sings again and its phrase starts over.
 - Slain creatures stay slain for the run. Bosses return at full health if you fall.
 - A fallen player wakes at the last shrine touched, healed. Doors stay open.
 
@@ -107,7 +108,7 @@ Lifting is monotonic: once lifted, always lifted.
 
 `src/maps/session.js` (slice C) keeps everything across maps, and gains
 `serialize()` → plain JSON and `resume(json)`; both must round-trip. `onSave(json)`
-fires at shrines, doors, vessels and boss kills. `respawn()` wakes the player at
+fires at shrines, doors, vessels, kills, lifts, falls and portals. `respawn()` wakes the player at
 the last shrine. `state.stats = { time, falls }`. `createSession` also takes `emit`. The checkpoint is
 `{ map, x, y }` and defaults to the overworld's player marker, so a fall before any shrine works.
 Slain creatures are keyed by spawn position. A final win calls `onSave` with `completed: true`,
@@ -150,3 +151,6 @@ Desktop serves `dist/` over a custom `app://` scheme (standard, secure, `support
 
 Steamworks (achievements, cloud), store art, Windows signing: these need Walter's
 Steam account. Decoy leaps and more regions: next.
+
+Length, measured: a bot with a perfect ear finishes in under 4 minutes of game time. No human has
+been timed yet.

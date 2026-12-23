@@ -34,17 +34,22 @@ that is not `N * S` is wrong.
 
 | file | role |
 |---|---|
-| `src/main.js` | entry: UI shell, input, session boot |
-| `src/world.js` | game logic: `parseMap`, `createGame`, enemy FSM (`patrol → sing → dash/ring/sweep → recover`), doors/bells |
+| `src/main.js` | entry: screens, input wiring, main loop, session boot |
+| `src/{menu,hud,input,settings,save}.js` | the shell; pure parts import headless |
+| `src/world.js` | `parseMap`, `createGame`: player, doors, bells, places, zones lifting |
+| `src/enemies.js` | creature stats (`KINDS`) and FSM (`patrol → stalk → sing → strike → recover`) |
+| `src/combat.js`, `src/physics.js` | sword and bolts; grid collision |
 | `src/render.js` | canvas drawing; reads game state, never mutates it |
-| `src/audio.js` | Web Audio synth. Lazy: no-op until `ensureAudio()` runs, so modules are importable (and testable) headless |
+| `src/{terrain,mist,fx,sprites,deco}.js` | autotiling, drowned zones, game feel, sheets, props; never gameplay |
+| `src/audio.js`, `src/audio-*.js`, `src/music.js` | Web Audio voices and generative music. Lazy: no-op until `ensureAudio()` runs, so modules are importable (and testable) headless |
 | `src/intervals.js` | interval table + `randomRoot` |
-| `src/levels.js` | `TILE`, `SCALE`, and the string map (`WORLD`) that seeds the pipeline |
-| `src/strings.js` | ALL player-facing copy, i18n (en/pt). No copy anywhere else |
-| `src/deco.js` | cosmetic props; renderer-only, never gameplay |
+| `src/levels.js` | `TILE`, `SCALE`, and the string maps (`MAPS`) that seed the pipeline |
+| `src/zones.js` | named regions of each map: palette and music mode |
+| `src/strings.js` | ALL player-facing copy, i18n (en/pt-br). No copy anywhere else |
 | `src/maps/fromAseprite.js` | adapts exported JSON into the exact shapes `parseMap` builds |
-| `src/maps/session.js` | cross-map state: open doors, roots, hp |
-| `tools/` | Aseprite pipeline (Lua exporter, roundtrip verifier) |
+| `src/maps/session.js` | cross-map state: doors, slain, hearts, checkpoint, saves |
+| `desktop/` | Electron shell; uses the Electron already on disk, no npm dependency |
+| `tools/` | Aseprite pipeline (Lua exporter, roundtrip verifier), desktop packager |
 
 ## Map pipeline
 
@@ -64,8 +69,8 @@ exactly what `parseMap` builds from the string map —
 
 **Adding a new entity kind touches three places, always:** a marker in
 `tools/strings-to-aseprite.lua`, a `kind` case in
-`src/maps/fromAseprite.js`, and its consumer in `src/world.js` (e.g.
-`KINDS.<kind>`). Miss one and the entity silently vanishes.
+`src/maps/fromAseprite.js`, and its consumer in `src/world.js` (creatures also
+need `KINDS.<kind>` in `src/enemies.js`). Miss one and the entity silently vanishes.
 
 ## Commands
 
@@ -74,7 +79,9 @@ npm run dev          # vite dev server
 npm run check        # THE gate: build + map roundtrip + tests. Green before any PR.
 npm test             # node --test test/
 npm run map:build    # re-export maps from .aseprite (needs aseprite CLI)
-npm run map:verify   # roundtrip proof for public/maps/overworld.json
+npm run map:verify   # roundtrip proof for every map
+npm run desktop      # build and run the desktop app
+npm run desktop:package  # assemble release/aetheria-<platform>/
 ```
 
 ## Testing
@@ -88,7 +95,7 @@ npm run map:verify   # roundtrip proof for public/maps/overworld.json
   call `resetRun`, step `update(dt)`, reach into `game.enemies` /
   `world.doors` to arrange states. No canvas, no timers, no browser.
 - Design rules are test subjects: rule 3 (ring reach/containment) is asserted
-  in `test/world-fsm.test.js`. When a rule can be a test, make it one.
+  in `test/world-fsm.test.js`. `test/bot.test.js` plays the whole game and must win. When a rule can be a test, make it one.
 
 ## Prohibited
 
@@ -117,6 +124,7 @@ pipeline; design/feel work stays interactive. Every run is logged in
 
 ## Docs worth reading before designing anything
 
+- `docs/steam-demo-design.md` — the current design: combat table, fairness numbers, module contracts
 - `docs/levels-and-mechanics.md` — design history, including what was cut and why
 - `docs/map-pipeline.md` — the Aseprite document layout and export contract
 - `docs/world-size-bench.md` — why the world is one contiguous map
