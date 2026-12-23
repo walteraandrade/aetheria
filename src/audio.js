@@ -1,43 +1,70 @@
+// The game's ears. Every export is a silent no-op until ensureAudio() runs, so
+// modules that sing stay importable (and testable) headless.
+import { createEngine } from './audio-engine.js';
+
+const tonic = Math.floor(Math.random() * 12);
+const SFX = ['sword', 'hitEnemy', 'hurt', 'doorOpen', 'victory', 'enemyDie', 'dodge', 'shoot', 'deflect',
+  'mend', 'heal', 'shrine', 'vessel', 'wrongBell', 'lift', 'step', 'ui', 'uiBack', 'roar'];
+
 let ctx = null;
+let engine = null;
+let paused = false;
+let volumes = {};
+let music = null;
+
+// A suspended context keeps its clock still: anything scheduled would burst on resume.
+const live = () => (paused ? null : engine);
 
 export const ensureAudio = () => {
-  if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
-  ctx.resume();
-};
-
-const midiToFreq = (m) => 440 * Math.pow(2, (m - 69) / 12);
-
-const playNote = (midi, delay, dur, type, gain, pan = 0) => {
-  const when = ctx.currentTime + delay;
-  const osc = ctx.createOscillator();
-  const g = ctx.createGain();
-  osc.type = type;
-  osc.frequency.value = midiToFreq(midi);
-  g.gain.setValueAtTime(0, when);
-  g.gain.linearRampToValueAtTime(gain, when + 0.02);
-  g.gain.exponentialRampToValueAtTime(0.001, when + dur);
-  osc.connect(g);
-  if (ctx.createStereoPanner) {
-    const p = ctx.createStereoPanner();
-    p.pan.value = pan;
-    g.connect(p).connect(ctx.destination);
-  } else {
-    g.connect(ctx.destination);
+  if (!ctx) {
+    const Context = globalThis.AudioContext ?? globalThis.webkitAudioContext;
+    if (!Context) return;
+    ctx = new Context();
+    engine = createEngine(ctx, { tonic, volumes });
+    if (music) engine.setMusic(music);
+    setInterval(engine.tick, 25);
   }
-  osc.start(when);
-  osc.stop(when + dur + 0.05);
+  if (paused) ctx.suspend();
+  else ctx.resume();
 };
 
-export const singInterval = (semitones, root, type, gain, pan = 0) => {
-  playNote(root, 0.03, 0.45, type, gain, pan);
-  playNote(root + semitones, 0.53, 0.45, type, gain, pan);
+export const setVolumes = (next) => {
+  volumes = { ...volumes, ...next };
+  engine?.setVolumes(next);
 };
 
-export const sfx = {
-  sword: () => playNote(70, 0, 0.08, 'square', 0.05),
-  hitEnemy: (pan = 0) => { playNote(76, 0, 0.1, 'square', 0.07, pan); playNote(83, 0.07, 0.12, 'square', 0.07, pan); },
-  hurt: () => playNote(38, 0, 0.35, 'sawtooth', 0.16),
-  doorOpen: (pan = 0) => [0, 4, 7, 12].forEach((s, i) => playNote(72 + s, i * 0.09, 0.3, 'triangle', 0.14, pan)),
-  victory: () => [0, 7, 12, 16, 19].forEach((s, i) => playNote(72 + s, i * 0.12, 0.4, 'triangle', 0.14)),
-  enemyDie: (pan = 0) => [12, 7, 3, 0].forEach((s, i) => playNote(60 + s, i * 0.08, 0.2, 'sawtooth', 0.08, pan)),
+export const setPaused = (value) => {
+  paused = value;
+  if (paused) ctx?.suspend();
+  else ctx?.resume();
 };
+
+export const singInterval = (semitones, root, voice, gain, pan = 0, delay = 0) =>
+  live()?.singInterval(semitones, root, voice, gain, pan, delay);
+
+// Cuts what is sounding or waiting to sound: one voice's leaps, or every one.
+export const hush = (voice) => engine?.hush(voice);
+
+export const setMusic = (next) => {
+  music = next;
+  engine?.setMusic(next);
+};
+
+// Menus must answer while the game's own clock is stopped, so they get a second
+// context, built the first time a menu speaks over a paused game.
+let uiCtx = null;
+let uiEngine = null;
+const menuVoice = () => {
+  if (!paused || !ctx) return live();
+  if (!uiCtx) {
+    uiCtx = new ctx.constructor();
+    uiEngine = createEngine(uiCtx, { tonic, volumes });
+  }
+  uiEngine.setVolumes({ master: volumes.master, sfx: volumes.sfx });
+  uiCtx.resume();
+  return uiEngine;
+};
+
+export const sfx = Object.fromEntries(SFX.map((name) => [name, name.startsWith('ui')
+  ? () => menuVoice()?.sfx[name]()
+  : (pan) => live()?.sfx[name](pan)]));

@@ -4,38 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Aetheria</title>
+  <link rel="preload" href="/fonts/LeagueSpartan.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="/src/style.css">
 </head>
-<body>
-  <div class="stage">
-    <header>
-      <h1>AETHERIA</h1>
-      <div class="subtitle" id="subtitle"></div>
-    </header>
-    <div class="frame">
-      <canvas id="cv" width="1024" height="704"></canvas>
-      <div class="overlay" id="ov-start">
-        <div class="panel">
-          <h2 id="start-title"></h2>
-          <p id="start-text"></p>
-          <button id="btn-start"></button>
-        </div>
-      </div>
-      <div class="overlay hidden" id="ov-end">
-        <div class="panel">
-          <h2 id="end-title"></h2>
-          <p id="end-text"></p>
-          <button id="btn-again"></button>
-        </div>
-      </div>
-    </div>
-    <div class="hint" id="hint"></div>
-    <div class="controls" id="controls"></div>
-    <div class="lang">
-      <label for="lang-select" id="lang-label"></label>
-      <select id="lang-select"></select>
-    </div>
-  </div>
+<body data-screen="title">
+  <canvas id="cv"></canvas>
+  <div class="veil" aria-hidden="true"><div class="fog"></div></div>
+  <div id="hud"></div>
+  <main id="menu" hidden></main>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

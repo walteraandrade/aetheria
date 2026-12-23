@@ -41,7 +41,7 @@ const buildLevel = ({ cols, rows, enemies, wallRatio = 0.22, dark = false }) => 
   return {
     id: 'bench', title: 'bench', intro: '', startHint: '', winText: '',
     bellKeys: ['p5', 'm3', 'p8', 'M3'],
-    doorPools: { D: ['p5', 'm3', 'p8'], G: ['M3'] },
+    doors: { D: { pool: ['p5', 'm3', 'p8'], chain: 1 }, G: { pool: ['M3'], chain: 1 } },
     darkZones: dark ? [{ x0: 1, y0: 1, x1: Math.floor(cols / 3), y1: rows - 2 }] : [],
     map: grid.map((row) => row.join('')),
   };

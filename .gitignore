@@ -1,3 +1,7 @@
 node_modules/
 dist/
-.claude/
+.claude/*
+!.claude/agents/
+!.claude/skills/
+.vercel
+release/

@@ -40,12 +40,15 @@ slice instead.
 | kind | properties | notes |
 |---|---|---|
 | `player` | — | starting position; interiors don't need one |
-| `crystal` | — | a goal you reach by touching it |
 | `enemy` | — | grunt spawn point: 3 HP, charge and blast |
-| `boss` | — | boss spawn point: 8 HP, adds the closing-ring attack; killing it wins the run |
+| `boss` | — | boss spawn point: 8 HP, adds the closing-ring attack; killing it breaks `sealed` portals, or wins the run if there are none |
 | `bell` | `interval` | key into `INTERVALS` (`p5`, `m3`, `p8`, `M3`, …) |
-| `door` | `pool` | comma-separated intervals the door may sing, e.g. `p5,m3,p8` |
-| `portal` | `to`, `spawn`, `id` | `to` = map name, `spawn` = arrival point there, `id` = names *this* spot as an arrival point |
+| `scout` `archer` `monk` `mother` | — | the other creatures; stats in `src/enemies.js` |
+| `shrine` | — | heals, saves, and is where a fallen player wakes |
+| `vessel` | — | one more heart |
+| `stone` | `id` | inscription; copy is `stone.<id>` in `src/strings.js` |
+| `door` | `pool`, `chain` | `pool` = comma-separated intervals it may sing; `chain` = how many it sings in a row |
+| `portal` | `to`, `spawn`, `id`, `sealed` | `to` = map name, `spawn` = arrival point there, `id` = names *this* spot as an arrival point |
 | `spawn` | `id` | a bare arrival point |
 
 A portal carrying an `id` is both an exit and an arrival point, so one tile can
@@ -82,8 +85,8 @@ and hitbox in the game was authored against a 32px tile, so they are written as
 plus a `npm run map:build`; `tools/map-defs.mjs` passes `TILE` down to the
 Aseprite generator so the documents follow.
 
-The canvas is 1024x704 — 16x11 tiles, the same field of view as Zelda 1. CSS
-never upscales it, because a non-integer stretch ruins pixel art.
+The view is always 704 units tall (11 tiles, like Zelda 1) and as wide as the
+window allows. The canvas runs at device resolution.
 
 ## Tilesets
 
@@ -91,10 +94,6 @@ never upscales it, because a non-integer stretch ruins pixel art.
 `<map>-<layer>.png`. Tile index N in a layer's `cells` array is the Nth cell of
 that layer's strip, tile 0 (empty) included, so the renderer needs no offset
 maths.
-
-`src/render.js` blits the layers bottom-to-top, culled to the camera window,
-and falls back to flat rectangles while the images load. `src/tileset.js`
-caches them by URL.
 
 Tiles are cut from the real Tiny Swords sheets by `tools/slice-tiles.lua`,
 which documents the 9x6 layout both sheets share. `CUTS` there maps a name to
@@ -104,13 +103,8 @@ Caveat: `app.open` switches Aseprite's active sprite, so the slicer restores it
 afterwards. Without that, the next `app.command.*` lands on the sheet instead
 of the document being built.
 
-### What is not done
+### What the game draws
 
-Every wall is the plain cliff body. The sheets carry proper edge and corner
-pieces, but choosing between them needs real auto-tiling — nine variants
-selected by neighbour mask. A single-rule guess leaves floating strips where a
-wall is one tile tall, which is why it was backed out. `cliff-top` sits unused
-in the tileset waiting for that.
-
-Nothing in the pack is auto-tiled for you: the Pixel Frog tilemap guide
-describes manual placement with per-piece examples, not a bitmask scheme.
+The `ground` and `terrain` layers decide collision. What the player sees is
+autotiled at runtime by `src/terrain.js` from the same wall cells, coloured by
+the zone palettes in `src/zones.js`.
