@@ -243,3 +243,13 @@ test('a corner nudges the player into a one-tile doorway', () => {
     assert.ok(p.x > 7 * TILE, `stuck at offset ${off}`);
   }
 });
+
+test('one opening is worth at most two hits on a boss', () => {
+  const b = duel('B', 34);
+  Object.assign(b.e, { awake: true, state: 'recover', t: 5 });
+  for (let i = 0; i < 4; i++) {
+    at(b.p, b.e.x - 34 * S, b.e.y);
+    swingAt(b, b.e);
+  }
+  assert.equal(b.e.hp, 8);
+});

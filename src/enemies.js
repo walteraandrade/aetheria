@@ -64,7 +64,7 @@ export const spawnEnemy = (mapId) => (s) => {
     kind: name, boss: name === 'boss' || name === 'mother', dead: false,
     state: 'patrol', t: 0, dir: 1, attack: null, queue: [], song: [], songT: 0, root: null,
     dx: 0, dy: 0, kx: 0, ky: 0, ring: 0, gap: 0, aimed: false, hit: false,
-    flash: 0, phase: 1, awake: false,
+    flash: 0, phase: 1, awake: false, opened: 0,
     homeX: s.x, homeY: s.y, zone: zoneAt(mapId, s.x, s.y)?.id ?? null,
   };
 };
@@ -77,6 +77,7 @@ export const silence = (e) => {
 
 export const wind = (e) => {
   silence(e);
+  e.opened = 0;
   e.state = 'recover';
   e.t = WINDED[e.kind] ?? 1.1;
 };

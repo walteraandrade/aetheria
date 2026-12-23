@@ -8,6 +8,7 @@ const BLADE = 34 * S;
 const BOLT_REACH = 40 * S;
 const BELL_REACH = 34 * S;
 const KNOCK = 260 * S;
+const OPENING = 2;
 
 // Forgiving: a wide cone in front, and anything already pressed against the
 // player on that side.
@@ -54,8 +55,9 @@ export const createCombat = ({ game, bells, grid, pan, hurtPlayer, damage, ringB
     const foes = game.enemies.filter((e) => !e.dead && inArc(p, e, BLADE + e.w / 2, 0.3));
     foes.forEach((e) => {
       const d = Math.hypot(e.x - p.x, e.y - p.y) || 1;
-      // A boss is only open while winded; otherwise the blade glances off.
-      if (e.boss && e.state !== 'recover') {
+      // A boss is only open while winded, and each opening is worth two hits;
+      // otherwise the blade glances off. Surviving the song earns the next one.
+      if (e.boss && (e.state !== 'recover' || e.opened >= OPENING)) {
         sfx.deflect(pan(e.x));
         return;
       }
@@ -64,6 +66,7 @@ export const createCombat = ({ game, bells, grid, pan, hurtPlayer, damage, ringB
         e.kx = ((e.x - p.x) / d) * force;
         e.ky = ((e.y - p.y) / d) * force;
       }
+      e.opened++;
       damage(e, 1);
     });
     if (notes.length || foes.length) return;
