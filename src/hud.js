@@ -1,20 +1,16 @@
-import { zoneAt } from './zones.js';
-
-// ponytail: the fallbacks for maxHp, awake and game.zone cover a world.js that
-// predates the steam demo contract; drop them once it is merged.
-export const readState = (world, mapId) => {
+export const readState = (world) => {
   const { game } = world;
   const p = game.player;
   const alive = game.enemies.filter((e) => !e.dead);
-  const awake = alive.filter((e) => e.awake ?? e.state !== 'patrol');
+  const awake = alive.filter((e) => e.awake);
   const boss = awake.find((e) => e.boss);
   return {
     hp: p.hp,
-    maxHp: p.maxHp ?? 3,
-    zone: game.zone ?? zoneAt(mapId, p.x, p.y),
+    maxHp: p.maxHp,
+    zone: game.zone,
     boss: boss ? { kind: boss.kind, ratio: Math.max(0, boss.hp / boss.hpMax) } : null,
     danger: awake.length > 0,
-    stone: world.stones?.find((s) => s.near)?.id ?? null,
+    stone: world.stones.find((s) => s.near)?.id ?? null,
   };
 };
 
@@ -26,7 +22,7 @@ export const formatTime = (seconds) => {
   return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
 };
 
-const HEART = '<svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21 2.6 11.8C-.2 9 .1 4.3 3.200 2.1 6-.1 9.9.5 12 3.6 14.1.5 18-.1 20.800 2.100c3.100 2.200 3.400 6.900.600 9.700Z"/></svg>';
+const HEART = '<svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21 2.6 11.8C-.2 9 .1 4.3 3.2 2.1 6-.1 9.9.5 12 3.6 14.1.5 18-.1 20.8 2.1c3.1 2.2 3.4 6.9.6 9.7Z"/></svg>';
 
 // Every write is guarded by the value it last wrote: update() is called each
 // frame but the DOM only hears about changes.

@@ -739,7 +739,7 @@ export const draw = (ctx, world, { dt = 1 / 60, seeLeap = false, shake = 1, flas
   vessels.forEach((v) => { if (!v.taken) put(v.y + 14, () => drawVessel(ctx, v)); });
   stones.forEach((s) => put(s.y + 16, () => drawStone(ctx, s)));
   game.enemies.forEach((e) => put(e.y + e.h / 2, () => drawEnemy(ctx, e, p)));
-  put(p.y + p.h / 2, () => drawHero(ctx, p));
+  if (!p.hidden) put(p.y + p.h / 2, () => drawHero(ctx, p));
   things.sort((a, b) => a.y - b.y);
   things.forEach((t) => {
     if (visible(cam, view, p.x, t.y, 400)) t.paint();

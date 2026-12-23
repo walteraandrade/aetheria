@@ -1,5 +1,6 @@
 import { ensureAudio, setVolumes, setPaused, setMusic, sfx } from './audio.js';
 import { draw } from './render.js';
+import { fx } from './fx.js';
 import { createSession } from './maps/session.js';
 import { fromAseprite } from './maps/fromAseprite.js';
 import { createGame } from './world.js';
@@ -13,11 +14,7 @@ import { createHud, readState } from './hud.js';
 import { createMenu, screenFor } from './menu.js';
 
 const START_MAP = 'overworld';
-const VIEW_HEIGHT = 704;
 const desktop = window.aetheria ?? null;
-
-// FEATURE CHECK: fx.js belongs to the renderer slice.
-const fx = Object.values(import.meta.glob('./fx.js', { eager: true }))[0]?.fx ?? null;
 
 const cv = document.getElementById('cv');
 const ctx = cv.getContext('2d');
@@ -123,7 +120,7 @@ const textsFor = (name) => (name === START_MAP
   : { title: t(name + '.title'), startHint: t(name + '.startHint') });
 
 const emit = (type, data) => {
-  fx?.emit(type, data);
+  fx.emit(type, data);
   if (type === 'lift') lifted.add(data.zone);
 };
 
@@ -146,7 +143,7 @@ const session = createSession({
   onEnd,
   emit,
   onSave: (json) => save.write(json, lifted),
-  onEnterMap: () => fx?.reset(),
+  onEnterMap: () => fx.reset(),
 });
 
 const enterRun = async (load) => {
@@ -165,13 +162,13 @@ const enterRun = async (load) => {
   }
 };
 
-const restart = (keepProgress) => session.restart(START_MAP, undefined, { keepProgress });
+const restart = () => session.restart(START_MAP, undefined, { keepProgress: false });
 
 const newGame = () => {
   save.clear();
   lifted = new Set();
   tally = { time: 0, falls: 0 };
-  return enterRun(() => restart(false));
+  return enterRun(() => restart());
 };
 
 const continueRun = () => {
@@ -179,25 +176,20 @@ const continueRun = () => {
   if (!saved) return newGame();
   lifted = new Set(saved.lifted);
   return enterRun(async () => {
-    // FEATURE CHECK: session.resume belongs to the session slice.
-    if (!session.resume) return restart(false);
-    await session.resume(saved.data);
-    if (!session.state.world) await restart(true);
+    if (!await session.resume(saved.data)) await restart();
   });
 };
 
-// FEATURE CHECK: session.respawn belongs to the session slice.
-const wake = () => enterRun(() => (session.respawn ? session.respawn() : restart(true)));
+const wake = () => enterRun(session.respawn);
 
 const leaveToTitle = () => {
   const world = session.state.world;
   if (world) {
-    // FEATURE CHECK: session.serialize belongs to the session slice.
-    if (session.serialize && world.game.player.hp > 0) save.write(session.serialize(), lifted);
+    if (world.game.player.hp > 0) save.write(session.serialize(), lifted);
     world.game.running = false;
   }
   inRun = false;
-  fx?.reset();
+  fx.reset();
   goTo('title');
 };
 
@@ -246,8 +238,7 @@ const act = (command) => {
   if (!world?.game.running || screen()) return;
   if (command === 'listen') world.interact();
   if (command === 'strike') world.swing();
-  // FEATURE CHECK: dodge() belongs to the world slice.
-  if (command === 'roll') world.dodge?.();
+  if (command === 'roll') world.dodge();
 };
 
 const useDevice = (next) => {
@@ -344,30 +335,6 @@ const resize = () => {
 window.addEventListener('resize', resize);
 resize();
 
-// FEATURE CHECK: without fx.js the renderer is the pre-contract one, which
-// draws 1:1 into its canvas, so it gets a 704-tall view that is scaled up here.
-const view = fx ? null : document.createElement('canvas');
-
-const render = (world, options) => {
-  if (!view) {
-    draw(ctx, world, options);
-    return;
-  }
-  const aspect = Math.max(1, Math.min(21 / 9, cv.width / cv.height));
-  const width = Math.round(VIEW_HEIGHT * aspect);
-  if (view.width !== width || view.height !== VIEW_HEIGHT) {
-    view.width = width;
-    view.height = VIEW_HEIGHT;
-  }
-  draw(view.getContext('2d'), world, options);
-  const scale = Math.min(cv.width / view.width, cv.height / view.height);
-  ctx.imageSmoothingEnabled = false;
-  ctx.clearRect(0, 0, cv.width, cv.height);
-  ctx.drawImage(view,
-    (cv.width - view.width * scale) / 2, (cv.height - view.height * scale) / 2,
-    view.width * scale, view.height * scale);
-};
-
 // The title's living background: the overworld, never updated, with the camera
 // (which follows the player) drifting across it and the player left unseen.
 const loadBackdrop = async () => {
@@ -386,15 +353,13 @@ const moveBackdrop = (dt) => {
   Object.assign(game.player, {
     x: TILE * (30 - 17 * Math.cos(drift * 0.035)),
     y: TILE * (11 - 4 * Math.cos(drift * 0.05)),
-    // The renderer skips the hero on the dark half of the hurt blink.
-    inv: 0.25,
     hidden: true,
   });
   game.time = drift;
 };
 
 const playMusic = (world, state) => {
-  if (inRun) world.game.lifted?.forEach((id) => lifted.add(id));
+  if (inRun) world.game.lifted.forEach((id) => lifted.add(id));
   const zone = inRun ? state?.zone : zoneAt(START_MAP, TILE, TILE);
   setMusic({
     zone: zone?.id,
@@ -404,6 +369,9 @@ const playMusic = (world, state) => {
     boss: inRun && Boolean(state?.boss),
   });
 };
+
+// Lets a developer reach into a live run from the console; stripped from builds.
+if (import.meta.env.DEV) window.debugSession = session;
 
 let last = 0;
 const loop = (ts) => {
@@ -418,14 +386,14 @@ const loop = (ts) => {
       world.game.stick = stick;
       if (!screen() && world.game.running) {
         tally.time += dt;
-        world.update(dt * (fx?.timeScale() ?? 1));
+        world.update(dt * (fx.timeScale()));
       }
-      state = readState(world, session.state.name);
+      state = readState(world);
       hud.update(state);
     } else {
       moveBackdrop(dt);
     }
-    render(world, {
+    draw(ctx, world, {
       dt: isPaused() ? 0 : dt,
       seeLeap: inRun && settings.seeLeap,
       shake: settings.shake,
