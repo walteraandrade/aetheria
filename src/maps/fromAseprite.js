@@ -102,7 +102,8 @@ export const fromAseprite = (doc, meta = {}) => {
 
   // Where the player lands: an explicit arrival point wins over the map's own
   // "player" marker, so an interior needs no marker at all.
-  const entry = meta.spawnAt ? entities.spawnPoints[meta.spawnAt] : playerSpawn;
+  // A saved position (meta.at) wins over both.
+  const entry = meta.at ?? (meta.spawnAt ? entities.spawnPoints[meta.spawnAt] : playerSpawn);
   if (meta.spawnAt && !entry) {
     const known = Object.keys(entities.spawnPoints).join(', ') || 'none';
     throw new Error(`fromAseprite: no spawn point "${meta.spawnAt}" in ${doc.name} (have: ${known})`);
