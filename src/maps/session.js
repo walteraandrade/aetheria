@@ -116,17 +116,16 @@ export const createSession = ({ urlFor, textsFor, setHint, onEnd, onPortal, onEn
   const hear = (type, data) => {
     if (type === 'shrine') state.checkpoint = { map: state.name, x: data.x, y: data.y };
     emit?.(type, data);
-    if (type === 'shrine' || type === 'door' || type === 'vessel'
-      || (type === 'kill' && (data.kind === 'boss' || data.kind === 'mother'))) save();
+    if (['shrine', 'door', 'vessel', 'kill', 'lift'].includes(type)) save();
   };
 
   const finish = (won) => {
     if (won) {
       state.completed = true;
-      save();
     } else {
       state.stats.falls++;
     }
+    save();
     onEnd?.(won);
   };
 
@@ -147,7 +146,10 @@ export const createSession = ({ urlFor, textsFor, setHint, onEnd, onPortal, onEn
       emit: hear,
       onPortal: (portal) => {
         onPortal?.(portal);
-        void enter(portal.to, portal.spawn).then(save);
+        enter(portal.to, portal.spawn).then(save, (err) => {
+          console.error('session: could not cross', err);
+          world.game.running = true;
+        });
       },
     });
     world.resetRun(false);

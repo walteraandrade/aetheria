@@ -112,6 +112,7 @@ export const createGame = ({ level, parsed, setHint, onEnd, onPortal, emit = () 
   const portalUnder = (p) => portals.find((o) => overlaps(p, o));
 
   const endRun = (won) => {
+    if (!game.running) return;
     game.running = false;
     game.win = won;
     if (won) sfx.victory();
@@ -177,6 +178,7 @@ export const createGame = ({ level, parsed, setHint, onEnd, onPortal, emit = () 
 
   const doorSing = (door) => {
     if (door.open) return;
+    door.step = 0;
     door.cooldown = door.song.length + 0.3;
     game.activeDoor = door;
     const at = middle(door);
@@ -203,7 +205,10 @@ export const createGame = ({ level, parsed, setHint, onEnd, onPortal, emit = () 
     }
     if (bell.cooldown > 0) return;
     ringBell(bell);
+    // A phrase may ask for the same bell twice, as fast as the sword allows.
+    bell.cooldown = 0.3;
     if (bell.key !== door.song[door.step]) {
+      door.step = 0;
       const p = game.player;
       // The wrong bell bites but never kills.
       if (p.hp > 1) {
@@ -217,6 +222,7 @@ export const createGame = ({ level, parsed, setHint, onEnd, onPortal, emit = () 
       return;
     }
     door.step++;
+    door.again = 0;
     if (door.step < door.song.length) {
       setHint(good(t('hint.doorStep')));
       return;
@@ -434,7 +440,7 @@ export const createGame = ({ level, parsed, setHint, onEnd, onPortal, emit = () 
 
     movePlayer(dt);
     game.enemies.forEach((e) => updateEnemy(e, dt));
-    combat.flyBolts(dt);
+    if (game.running) combat.flyBolts(dt);
     game.ripples.forEach((r) => { r.r += 130 * S * dt; });
     game.ripples = game.ripples.filter((r) => r.r < r.max);
     if (!game.running) return;
