@@ -32,6 +32,12 @@ const terrainRows = (doc, layers) =>
     ).join(''),
   );
 
+const ENEMY_KINDS = {
+  enemy: 'grunt', scout: 'scout', archer: 'archer', monk: 'monk', boss: 'boss', mother: 'mother',
+};
+
+const center = ({ x, y }) => ({ x: x + HALF, y: y + HALF });
+
 const parseEntities = (entities) => {
   const ordered = [...entities].sort(byReadingOrder);
   const of = (kind) => ordered.filter((e) => e.kind === kind);
@@ -43,7 +49,7 @@ const parseEntities = (entities) => {
 
   const portals = of('portal').map(({ x, y, props }) => ({
     x, y, w: TILE, h: TILE,
-    to: props.to, spawn: props.spawn, id: props.id ?? null,
+    to: props.to, spawn: props.spawn, id: props.id ?? null, sealed: props.sealed === true,
   }));
 
   // A portal doubles as an arrival point when it carries an id, so a door can
@@ -63,17 +69,16 @@ const parseEntities = (entities) => {
       x, y, w: TILE, h: TILE,
       open: false, cooldown: 0,
       pool: splitList(props.pool),
-      interval: null, root: null,
+      chain: props.chain ?? 1, song: [], step: 0, root: null,
     })),
-    // Grunt and boss are separate markers in Aseprite, so each is its own
+    // Every enemy flavour is a separate marker in Aseprite, so each is its own
     // entity kind here; world.js reads the kind to pick its stats and attacks.
-    enemySpawns: [
-      ...of('enemy').map(({ x, y }) => ({ x: x + HALF, y: y + HALF, kind: 'grunt' })),
-      ...of('scout').map(({ x, y }) => ({ x: x + HALF, y: y + HALF, kind: 'scout' })),
-      ...of('boss').map(({ x, y }) => ({ x: x + HALF, y: y + HALF, kind: 'boss' })),
-    ],
+    enemySpawns: Object.entries(ENEMY_KINDS).flatMap(([marker, kind]) =>
+      of(marker).map((e) => ({ ...center(e), kind }))),
+    shrines: of('shrine').map(center),
+    vessels: of('vessel').map(center),
+    stones: of('stone').map((e) => ({ ...center(e), id: e.props.id })),
     playerSpawn: of('player').map(({ x, y }) => ({ x: x + HALF, y: y + HALF }))[0] ?? null,
-    crystal: of('crystal').map(({ x, y }) => ({ x: x + HALF, y: y + HALF }))[0] ?? null,
   };
 };
 
@@ -92,14 +97,14 @@ export const fromAseprite = (doc, meta = {}) => {
   }));
   if (!layers.length) throw new Error(`fromAseprite: ${doc.name} has no terrain layers`);
 
-  const { bells, doors, enemySpawns, playerSpawn, crystal, portals, spawnPoints } =
+  const { playerSpawn, ...entities } =
     parseEntities(doc.entities);
 
   // Where the player lands: an explicit arrival point wins over the map's own
   // "player" marker, so an interior needs no marker at all.
-  const entry = meta.spawnAt ? spawnPoints[meta.spawnAt] : playerSpawn;
+  const entry = meta.spawnAt ? entities.spawnPoints[meta.spawnAt] : playerSpawn;
   if (meta.spawnAt && !entry) {
-    const known = Object.keys(spawnPoints).join(', ') || 'none';
+    const known = Object.keys(entities.spawnPoints).join(', ') || 'none';
     throw new Error(`fromAseprite: no spawn point "${meta.spawnAt}" in ${doc.name} (have: ${known})`);
   }
   if (!entry) throw new Error(`fromAseprite: ${doc.name} has no entity of kind "player" and no spawnAt given`);
@@ -118,8 +123,6 @@ export const fromAseprite = (doc, meta = {}) => {
     intro: meta.intro ?? '',
     startHint: meta.startHint ?? '',
     winText: meta.winText ?? '',
-    bellKeys: [...new Set(bells.map((b) => b.key))],
-    doorPools: Object.fromEntries(doors.map((d, i) => [String(i), d.pool])),
     map,
     cols: doc.cols,
     rows: doc.rows,
@@ -128,10 +131,7 @@ export const fromAseprite = (doc, meta = {}) => {
 
   return {
     level,
-    parsed: {
-      solids: wall, bells, doors, crystal, enemySpawns,
-      playerSpawn: entry, portals, spawnPoints,
-    },
+    parsed: { solids: wall, ...entities, playerSpawn: entry },
   };
 };
 

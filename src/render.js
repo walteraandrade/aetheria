@@ -61,7 +61,7 @@ let prevPX = 0;
 let prevPY = 0;
 
 export const draw = (ctx, world) => {
-  const { game, level, bells, doors, crystal, deco } = world;
+  const { game, level, bells, doors, deco } = world;
   const map = level.map;
   const cv = ctx.canvas;
   const mapW = map[0].length * TILE;
@@ -170,17 +170,6 @@ export const draw = (ctx, world) => {
       ctx.fillText('♪♪', e.x, barY - 8 * S);
     }
   });
-
-  if (crystal) {
-    const pulse = 1 + 0.15 * Math.sin(performance.now() / 300);
-    ctx.fillStyle = '#7cc48a';
-    ctx.save();
-    ctx.translate(crystal.x, crystal.y);
-    ctx.rotate(Math.PI / 4);
-    const cs = 9 * S * pulse;
-    ctx.fillRect(-cs, -cs, cs * 2, cs * 2);
-    ctx.restore();
-  }
 
   const p = game.player;
   const moving = Math.hypot(p.x - prevPX, p.y - prevPY) > 0.1;

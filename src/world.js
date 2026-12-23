@@ -6,30 +6,47 @@ import { buildDeco } from './deco.js';
 
 const HALF = TILE / 2;
 
+const ENEMY_CHARS = { E: 'grunt', S: 'scout', A: 'archer', M: 'monk', B: 'boss', Q: 'mother' };
+
 export const parseMap = (level) => {
   const solids = [];
   const bells = [];
   const doors = [];
+  const portals = [];
   const enemySpawns = [];
-  let crystal = null;
+  const shrines = [];
+  const vessels = [];
+  const stones = [];
   let playerSpawn = null;
   level.map.forEach((row, r) => {
     [...row].forEach((ch, c) => {
       const x = c * TILE;
       const y = r * TILE;
+      const center = { x: x + HALF, y: y + HALF };
       if (ch === '#') solids.push({ x, y, w: TILE, h: TILE });
-      if (level.doorPools && level.doorPools[ch]) {
-        doors.push({ x, y, w: TILE, h: TILE, open: false, cooldown: 0, pool: level.doorPools[ch], interval: null, root: null });
+      const door = level.doors?.[ch];
+      if (door) {
+        doors.push({
+          x, y, w: TILE, h: TILE, open: false, cooldown: 0,
+          pool: door.pool, chain: door.chain ?? 1, song: [], step: 0, root: null,
+        });
       }
-      if (ch === 'C') crystal = { x: x + HALF, y: y + HALF };
-      if (ch === 'E') enemySpawns.push({ x: x + HALF, y: y + HALF, kind: 'grunt' });
-      if (ch === 'S') enemySpawns.push({ x: x + HALF, y: y + HALF, kind: 'scout' });
-      if (ch === 'B') enemySpawns.push({ x: x + HALF, y: y + HALF, kind: 'boss' });
-      if (ch === 'P') playerSpawn = { x: x + HALF, y: y + HALF };
-      if (ch >= '1' && ch <= '9') bells.push({ x: x + HALF, y: y + HALF, key: level.bellKeys[+ch - 1], cooldown: 0 });
+      const portal = level.portals?.[ch];
+      if (portal) {
+        portals.push({
+          x, y, w: TILE, h: TILE,
+          to: portal.to, spawn: portal.spawn, id: portal.id ?? null, sealed: portal.sealed === true,
+        });
+      }
+      if (ENEMY_CHARS[ch]) enemySpawns.push({ ...center, kind: ENEMY_CHARS[ch] });
+      if (ch === 'P') playerSpawn = center;
+      if (ch === 'H') shrines.push(center);
+      if (ch === 'V') vessels.push(center);
+      if (level.stones?.[ch]) stones.push({ ...center, id: level.stones[ch] });
+      if (ch >= '1' && ch <= '9') bells.push({ ...center, key: level.bellKeys[+ch - 1], cooldown: 0 });
     });
   });
-  return { solids, bells, doors, crystal, enemySpawns, playerSpawn };
+  return { solids, bells, doors, portals, enemySpawns, shrines, vessels, stones, playerSpawn };
 };
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -77,9 +94,9 @@ const good = (text) => '<span class="good">' + text + '</span>';
 const bad = (text) => '<span class="bad">' + text + '</span>';
 
 export const createGame = ({ level, parsed, setHint, onEnd, onPortal }) => {
-  const { solids, bells, doors, crystal, enemySpawns, playerSpawn, portals = [] } =
+  const { solids, bells, doors, enemySpawns, playerSpawn, portals = [] } =
     parsed ?? parseMap(level);
-  const deco = buildDeco(level, { bells, doors, crystal, enemySpawns, playerSpawn, portals });
+  const deco = buildDeco(level, { bells, doors, enemySpawns, playerSpawn, portals });
 
   const game = {
     running: false,
@@ -129,7 +146,8 @@ export const createGame = ({ level, parsed, setHint, onEnd, onPortal }) => {
     doors.forEach((d) => {
       if (!keepDoors) d.open = false;
       if (!d.open) {
-        d.interval = d.pool[Math.floor(Math.random() * d.pool.length)];
+        d.song = Array.from({ length: d.chain }, () => d.pool[Math.floor(Math.random() * d.pool.length)]);
+        d.step = 0;
         d.root = randomRoot();
       }
     });
@@ -166,7 +184,7 @@ export const createGame = ({ level, parsed, setHint, onEnd, onPortal }) => {
     game.activeDoor = door;
     const d = dist(game.player, { x: door.x + HALF, y: door.y + HALF });
     const gain = Math.max(0.08, 0.26 - d / (1200 * S));
-    singInterval(INTERVALS[door.interval].semitones, door.root, 'sine', gain, pan(door.x + HALF));
+    singInterval(INTERVALS[door.song[door.step]].semitones, door.root, 'sine', gain, pan(door.x + HALF));
     ripple(door.x + HALF, door.y + HALF, '#d05a5a', 120 * S);
   };
 
@@ -218,7 +236,12 @@ export const createGame = ({ level, parsed, setHint, onEnd, onPortal }) => {
         ringBell(bell);
         return;
       }
-      if (bell.key === target.interval) {
+      if (bell.key === target.song[target.step]) {
+        target.step++;
+        if (target.step < target.song.length) {
+          ringBell(bell);
+          return;
+        }
         target.open = true;
         sfx.doorOpen(pan(target.x + HALF));
         ripple(target.x + HALF, target.y + HALF, '#7cc48a', 140 * S);
@@ -365,8 +388,7 @@ export const createGame = ({ level, parsed, setHint, onEnd, onPortal }) => {
       return;
     }
 
-    if (crystal && dist(p, crystal) < 22 * S) endRun(true);
   };
 
-  return { game, level, solids, bells, doors, crystal, deco, portals, update, interact, swing, resetRun };
+  return { game, level, solids, bells, doors, deco, portals, update, interact, swing, resetRun };
 };

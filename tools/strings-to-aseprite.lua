@@ -116,20 +116,44 @@ end
 for i, key in ipairs(world.bellKeys or {}) do
   marker("bell_" .. key, "bell", { interval = key }, 143, 127, 212 + (i % 2) * 20)
 end
-for char, pool in pairs(world.doorPools or {}) do
-  marker("door_" .. char, "door", { pool = table.concat(pool, ",") }, 208, 90, 90)
+-- pairs() order changes between runs; sorting keeps the exported tilesets and
+-- entity indices stable, so regenerating an unchanged map leaves no diff.
+local function sorted(t)
+  local keys = {}
+  for k in pairs(t or {}) do keys[#keys + 1] = k end
+  table.sort(keys)
+  local i = 0
+  return function()
+    i = i + 1
+    if keys[i] ~= nil then return keys[i], t[keys[i]] end
+  end
 end
-marker("player", "player", nil, 224, 180, 92)
-marker("crystal", "crystal", nil, 124, 196, 138)
-marker("enemy", "enemy", nil, 240, 144, 143)
-marker("boss", "boss", nil, 176, 48, 64)
-marker("scout", "scout", nil, 240, 190, 143)
-for char, portal in pairs(world.portals or {}) do
+
+for char, door in sorted(world.doors) do
+  marker("door_" .. char, "door",
+    { pool = table.concat(door.pool, ","), chain = door.chain or 1 }, 208, 90, 90)
+end
+
+-- One character, one entity kind, no properties of its own.
+local PLAIN = {
+  P = { "player", 224, 180, 92 },
+  E = { "enemy", 240, 144, 143 },
+  S = { "scout", 240, 190, 143 },
+  A = { "archer", 240, 220, 143 },
+  M = { "monk", 200, 144, 240 },
+  B = { "boss", 176, 48, 64 },
+  Q = { "mother", 120, 32, 96 },
+  H = { "shrine", 124, 220, 220 },
+  V = { "vessel", 255, 120, 160 },
+}
+for _, spec in sorted(PLAIN) do marker(spec[1], spec[1], nil, spec[2], spec[3], spec[4]) end
+
+for char, portal in sorted(world.portals) do
   marker("portal_" .. char, "portal",
-    { to = portal.to, spawn = portal.spawn, id = portal.id }, 92, 127, 208)
+    { to = portal.to, spawn = portal.spawn, id = portal.id, sealed = portal.sealed }, 92, 127, 208)
 end
-for char, id in pairs(world.spawns or {}) do
-  marker("spawn_" .. char, "spawn", { id = id }, 92, 208, 180)
+for char, id in sorted(world.stones) do
+  marker("stone_" .. char, "stone", { id = id }, 160, 160, 160)
 end
 
 local groundImg = Image(ImageSpec{ width = cols, height = rows, colorMode = ColorMode.TILEMAP })
@@ -151,15 +175,10 @@ for r = 1, rows do
     local m
     if ch:match("%d") and world.bellKeys and world.bellKeys[tonumber(ch)] then
       m = markers["bell_" .. world.bellKeys[tonumber(ch)]]
-    elseif world.doorPools[ch] then
-      m = markers["door_" .. ch]
-    elseif ch == "P" then m = markers["player"]
-    elseif ch == "C" then m = markers["crystal"]
-    elseif ch == "E" then m = markers["enemy"]
-    elseif ch == "B" then m = markers["boss"]
-    elseif ch == "S" then m = markers["scout"]
+    elseif (world.doors or {})[ch] then m = markers["door_" .. ch]
     elseif (world.portals or {})[ch] then m = markers["portal_" .. ch]
-    elseif (world.spawns or {})[ch] then m = markers["spawn_" .. ch]
+    elseif (world.stones or {})[ch] then m = markers["stone_" .. ch]
+    elseif PLAIN[ch] then m = markers[PLAIN[ch][1]]
     end
     if m then
       entityImg:drawPixel(x, y, m)
@@ -172,14 +191,5 @@ sprite:newCel(ground, 1, groundImg, Point(0, 0))
 sprite:newCel(terrain, 1, terrainImg, Point(0, 0))
 sprite:newCel(entities, 1, entityImg, Point(0, 0))
 
-for i, zone in ipairs(world.darkZones or {}) do
-  local slice = sprite:newSlice(Rectangle(
-    zone.x0 * T, zone.y0 * T,
-    (zone.x1 - zone.x0 + 1) * T, (zone.y1 - zone.y0 + 1) * T))
-  slice.name = "dark_" .. i
-  slice.properties.kind = "dark"
-end
-
 sprite:saveAs(out)
-print(string.format("strings-to-aseprite: %dx%d tiles, %d entities, %d dark zones -> %s",
-  cols, rows, placed, #sprite.slices, out))
+print(string.format("strings-to-aseprite: %dx%d tiles, %d entities -> %s", cols, rows, placed, out))

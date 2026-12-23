@@ -8,7 +8,7 @@ import { fromAseprite } from './fromAseprite.js';
 const at = ({ x, y }) => `${x},${y}`;
 
 const snapshot = (world) => ({
-  doors: world.doors.map((d) => [at(d), { open: d.open, interval: d.interval, root: d.root }]),
+  doors: world.doors.map((d) => [at(d), { open: d.open, song: d.song, step: d.step, root: d.root }]),
   bells: world.bells.map((b) => [at(b), b.root]),
   hp: world.game.player.hp,
 });

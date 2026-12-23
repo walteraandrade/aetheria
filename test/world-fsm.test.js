@@ -8,7 +8,7 @@ const level = (enemyChar) => ({
   id: 'test',
   startHint: '',
   bellKeys: ['p5', 'm3'],
-  doorPools: { D: ['p5'] },
+  doors: { D: { pool: ['p5'], chain: 1 } },
   // The bell sits far enough from the door that interact() near the door
   // cannot reach the bell (nearestBell wins over the door when both are close).
   map: [
@@ -44,7 +44,7 @@ test('striking the matching bell after hearing the door opens it', () => {
   p.x = door.x - 20 * S;
   world.interact();
   assert.equal(world.game.activeDoor, door);
-  assert.equal(door.interval, 'p5');
+  assert.equal(door.song[0], 'p5');
 
   const bell = world.bells[0];
   p.x = bell.x;

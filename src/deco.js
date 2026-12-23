@@ -24,14 +24,13 @@ const cell = ({ x, y }) => Math.floor(y / TILE) + ':' + Math.floor(x / TILE);
 // live in the parsed bundle, not in the characters. So keep props off entities
 // by their real positions rather than by reading the map legend.
 const occupiedCells = (parsed) => {
-  const { bells = [], doors = [], enemySpawns = [], portals = [], playerSpawn, crystal } = parsed;
+  const { bells = [], doors = [], enemySpawns = [], portals = [], playerSpawn } = parsed;
   return new Set([
     ...bells.map(cell),
     ...doors.map(cell),
     ...enemySpawns.map(cell),
     ...portals.map(cell),
     ...(playerSpawn ? [cell(playerSpawn)] : []),
-    ...(crystal ? [cell(crystal)] : []),
   ]);
 };
 
