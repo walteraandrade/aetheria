@@ -11,8 +11,8 @@ export const ZONES = {
     { id: 'bridge', rects: [[16, 0, 28, 14]], palette: 1, mode: 'mixolydian' },
     { id: 'crossroads', rects: [[29, 0, 59, 14]], palette: 3, mode: 'dorian' },
     { id: 'ruins', rects: [[41, 15, 59, 27]], palette: 4, mode: 'aeolian' },
-    { id: 'gate', rects: [[24, 15, 40, 27]], palette: 4, mode: 'phrygian' },
-    { id: 'arena', rects: [[0, 15, 23, 27]], palette: 5, mode: 'locrian' },
+    { id: 'gate', rects: [[23, 15, 40, 27]], palette: 4, mode: 'phrygian' },
+    { id: 'arena', rects: [[0, 15, 22, 27]], palette: 5, mode: 'locrian' },
   ],
   house: [{ id: 'house', rects: [[0, 0, 14, 10]], palette: 2, mode: 'lydian' }],
   choir: [

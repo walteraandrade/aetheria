@@ -46,6 +46,18 @@ Each leap means one move, always, for every creature:
 Killing a boss breaks the seal on `sealed` portals of that map. A boss on a
 map with no sealed portal ends the run as a win.
 
+### Fairness numbers
+
+- Singing lasts `songs * 1.0 s + reaction`; leap `i` is sung at `delay = i * 1.0`. Phases shorten
+  only the reaction (never under 0.45 s).
+- Queued strikes: the next starts at least 1.2 s after the previous one *resolves*, and a short
+  replay of its leap opens that gap. A pair never puts `sweep` right after `ring`, nor `ring` right after `dash`.
+- The view is 704 units tall, so nothing attacks from farther than `170 * S`: every aggro,
+  bolt range and `SWEEP_RADIUS` respects it.
+- `swing()` resolves bolts, then creatures, then bells. A bell rings only if nothing else was hit.
+- Waking or arriving gives 2 s of grace: creatures do not notice the player.
+- No `setTimeout` in game logic: every delay is counted down in `update(dt)`.
+
 ## Modules and contracts
 
 Pure modules import in Node with no `window`. Nobody changes another slice's
@@ -78,7 +90,9 @@ update(dt), interact(), swing(), dodge(), resetRun(keepDoors) }`. State the rend
 
 ```
 game.player   { x,y,w,h, hp,maxHp, inv, fx,fy, moving, sword, swordCd, dodge, dodgeCd }  // dodge: seconds of roll left
-game.enemies  { x,y,w,h, kind, boss, hp,hpMax, dead, state, t, dx,dy, ring, flash, attack, queue, phase, awake }
+game.enemies  { x,y,w,h, kind, boss, hp,hpMax, dead, state, t, dx,dy, ring, flash, phase, awake,
+                song, songT }
+      // song: array of interval keys being sung; songT: seconds since the singing began (leap i sounds from i*1.0)
       state: patrol | stalk | sing | dash | ring | sweep | bolt | mend | recover
 game.bolts    [{ x,y,vx,vy,r, returned }]
 game.ripples, game.flash, game.activeDoor, game.zone (zone object), game.lifted (Set of zone ids)
@@ -88,19 +102,25 @@ shrine { x,y, lit }   vessel { x,y, taken }   stone { x,y,id, near }
 input:        game.keys (lowercase KeyboardEvent.key) and game.stick { x, y } (analog, -1..1)
 ```
 
-A zone lifts when no closed door stands in it and no creature in it is alive.
+A zone lifts when no closed door stands in it and no creature that spawned in it is alive.
+Lifting is monotonic: once lifted, always lifted.
 
 `src/maps/session.js` (slice C) keeps everything across maps, and gains
 `serialize()` → plain JSON and `resume(json)`; both must round-trip. `onSave(json)`
 fires at shrines, doors, vessels and boss kills. `respawn()` wakes the player at
-the last shrine. `state.stats = { time, falls }`. `createSession` also takes `emit`.
+the last shrine. `state.stats = { time, falls }`. `createSession` also takes `emit`. The checkpoint is
+`{ map, x, y }` and defaults to the overworld's player marker, so a fall before any shrine works.
+Slain creatures are keyed by spawn position. A final win calls `onSave` with `completed: true`,
+and `resume` refuses such a save: the title offers no Continue.
 
 ### `src/render.js` (slice B) — `draw(ctx, world, { dt, seeLeap, shake, flash })`
 
 World view is 704 units tall and as wide as the window's aspect allows (clamped
 1:1 to 21:9). The canvas is at device resolution; `draw` applies the zoom.
 `src/fx.js` exports `fx.emit(type, data)` (same types as above) and owns particles, shake
-and hit-stop: `fx.timeScale()` is read by the main loop. No HUD on the canvas.
+and hit-stop: `fx.timeScale()` is read by the main loop, which
+scales only the `dt` given to `world.update`; `draw` always receives real `dt` and fx counts down with it, so a
+hit-stop always ends. `fx.reset()` runs on map change. No HUD on the canvas.
 `seeLeap` is the hearing-accessibility option, off by default: two dots drawn over the
 singer whose height difference is the size of the leap. It shows, never names.
 
@@ -114,6 +134,17 @@ no npm dependency: it packages an Electron build that is already on disk.
 
 Controls: move arrows/WASD/stick · listen Space/A · strike X/J/click/gamepad X ·
 roll Shift/K/gamepad B · pause Esc/P/Start.
+
+### Copy keys (slice D writes them all, slice C may call any)
+
+`hint.` bellRung, doorSang, doorStep, doorOpened, wrongBell, enemySings, bossSings, enemyDies, hurtDash,
+hurtRing, hurtSweep, hurtBolt, deflect, mended, silenced, shrine, vessel, sealed, unsealed, lifted ·
+`zone.<id>` and `stone.<id>` for every id in `src/zones.js` / `stones` in `src/levels.js` ·
+`boss.boss`, `boss.mother`. `hint.*` may hold `<strong>`; everything else is plain text.
+`setHint(html)` is the only way world.js talks.
+
+Desktop serves `dist/` over a custom `app://` scheme (standard, secure, `supportFetchAPI`), because
+`file://` breaks the absolute `/maps` and `/assets` URLs.
 
 ## Out of this build
 

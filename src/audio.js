@@ -30,9 +30,9 @@ const playNote = (midi, delay, dur, type, gain, pan = 0) => {
   osc.stop(when + dur + 0.05);
 };
 
-export const singInterval = (semitones, root, type, gain, pan = 0) => {
-  playNote(root, 0.03, 0.45, type, gain, pan);
-  playNote(root + semitones, 0.53, 0.45, type, gain, pan);
+export const singInterval = (semitones, root, voice, gain, pan = 0, delay = 0) => {
+  playNote(root, delay + 0.03, 0.45, 'triangle', gain, pan);
+  playNote(root + semitones, delay + 0.53, 0.45, 'triangle', gain, pan);
 };
 
 export const sfx = {
@@ -42,4 +42,13 @@ export const sfx = {
   doorOpen: (pan = 0) => [0, 4, 7, 12].forEach((s, i) => playNote(72 + s, i * 0.09, 0.3, 'triangle', 0.14, pan)),
   victory: () => [0, 7, 12, 16, 19].forEach((s, i) => playNote(72 + s, i * 0.12, 0.4, 'triangle', 0.14)),
   enemyDie: (pan = 0) => [12, 7, 3, 0].forEach((s, i) => playNote(60 + s, i * 0.08, 0.2, 'sawtooth', 0.08, pan)),
+
+  // Contract stubs: every name world.js and the shell may call. Slice A voices them.
+  dodge: () => {}, shoot: () => {}, deflect: () => {}, mend: () => {}, heal: () => {},
+  shrine: () => {}, vessel: () => {}, wrongBell: () => {}, lift: () => {}, step: () => {},
+  ui: () => {}, uiBack: () => {}, roar: () => {},
 };
+
+export const setVolumes = () => {};
+export const setPaused = () => {};
+export const setMusic = () => {};
