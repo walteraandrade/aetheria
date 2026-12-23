@@ -9,13 +9,14 @@ const world = (over = {}) => ({
   game: {
     player: { x: TILE, y: TILE, hp: 2, maxHp: 4 },
     enemies: [],
+    zone: { id: 'clearing' },
     ...over,
   },
   stones: [],
 });
 
 test('hearts, zone and a quiet world', () => {
-  const s = readState(world(), 'overworld');
+  const s = readState(world());
   assert.equal(s.hp, 2);
   assert.equal(s.maxHp, 4);
   assert.equal(s.zone.id, 'clearing');
@@ -26,14 +27,14 @@ test('hearts, zone and a quiet world', () => {
 
 test('the boss bar belongs to an awake, living boss', () => {
   const boss = enemy({ kind: 'boss', boss: true, hp: 5, hpMax: 10 });
-  const read = (e) => readState(world({ enemies: [e] }), 'overworld').boss;
+  const read = (e) => readState(world({ enemies: [e] })).boss;
   assert.equal(read({ ...boss, awake: false }), null);
   assert.deepEqual(read({ ...boss, awake: true }), { kind: 'boss', ratio: 0.5 });
   assert.equal(read({ ...boss, awake: true, dead: true }), null);
 });
 
 test('danger is any awake creature', () => {
-  const read = (e) => readState(world({ enemies: [e] }), 'overworld').danger;
+  const read = (e) => readState(world({ enemies: [e] })).danger;
   assert.equal(read(enemy({ awake: true })), true);
   assert.equal(read(enemy({ awake: false })), false);
   assert.equal(read(enemy({ awake: true, dead: true })), false);
@@ -41,7 +42,7 @@ test('danger is any awake creature', () => {
 
 test('a stone speaks only while the player is near it', () => {
   const w = { ...world(), stones: [{ id: 'bridge', near: false }, { id: 'clearing', near: true }] };
-  assert.equal(readState(w, 'overworld').stone, 'clearing');
+  assert.equal(readState(w).stone, 'clearing');
 });
 
 test('time reads as minutes, then hours', () => {
