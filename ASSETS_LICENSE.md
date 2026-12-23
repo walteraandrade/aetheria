@@ -12,7 +12,15 @@
     (Ribbons/Ribbon_Yellow_3Slides), `button-blue*.png` / `button-red*.png`
     (Buttons/Button_{Blue,Red}_3Slides), used for the start and end screens.
   - `deco/` — a subset of `Deco/` props (mushrooms, rocks, bushes, bones,
-    totems), scattered as non-solid scenery.
+    signs), scattered as non-solid scenery.
+  - `terrain/palette-1.png` … `palette-5.png` (Terrain/Tileset colour variants)
+    and `terrain/shadow.png` — the autotiled ground and cliffs.
+  - `archer/`, `monk/`, `mother/`, `warden/` — further troop sheets; `scout/` —
+    `sheet.png` (torch goblin).
+  - `buildings/` — `house.png`, `monastery.png`, drawn over portals.
+  - `trees/`, `bushes/` — animated plateau vegetation.
+  - `clouds/` — the drifting mist.
+  - `fx/` — `dust.png`, `explosion.png`, `fire.png`.
 - License (as stated on the itch.io page): free for personal and commercial
   projects, modification allowed, credit optional. Redistribution, resale, or
   repackaging of the asset pack itself is not permitted.
